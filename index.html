@@ -197,6 +197,16 @@ button.link{border:0;background:none;color:var(--acc);font-size:12px;cursor:poin
 .prow{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.prow:first-child{border-top:0}
 .prow .dot{width:9px;height:9px;border-radius:50%;background:var(--cc,var(--acc));flex:none}
 .prow .t{flex:1;min-width:0}.prow .t small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px}
+.wts{display:flex;gap:6px;flex-wrap:wrap}
+.wts label{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12.5px;color:var(--sub);margin:0}
+.wts select{width:58px;min-height:36px;padding:0 4px}
+.back-card{padding:14px 16px;margin:14px 0;border-color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+.back-card ul{margin:8px 0 0;padding-left:18px;font-size:14px}.back-card li{margin:6px 0}
+.back-card .fix{margin-top:6px}
+.adj{padding:6px 12px}.adj table{width:100%;border-collapse:collapse;font-size:14px}
+.adj td,.adj th{padding:8px 6px;border-top:1px solid var(--line);text-align:left}.adj thead th{border-top:0;color:var(--sub);font-weight:500;font-size:12.5px}
+.adj tr.today td{font-weight:600}
+.tpl .hb{border-style:dashed}
 h3.sh{margin:0 0 6px;font-size:15px}
 details.more{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 details.more summary{cursor:pointer;font-weight:500;font-size:14px}
@@ -212,6 +222,7 @@ details.more summary .small{color:var(--sub);font-weight:400;font-size:13px;marg
   nav button:hover{background:none}
   #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
   .gear{margin-left:auto}
+  .wts select{width:44px;padding:0 2px}
   .day-hd h1{font-size:22px}
   .logo{font-size:17px}.subt{font-size:11.5px}
   .task{padding:12px 12px;gap:10px}
@@ -250,8 +261,8 @@ details.more summary .small{color:var(--sub);font-weight:400;font-size:13px;marg
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=8"></script>
-<script src="backup.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="plan.js?v=9"></script>
+<script src="backup.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

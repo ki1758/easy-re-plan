@@ -225,4 +225,43 @@ t('예전 버전 데이터 변환', () => {
   assert.ok(!('pos' in old));
 });
 
+t('요일별 비율: 주말에 두 배', () => {
+  const MON = '2026-12-21';
+  const b = P.make({ name: 'w', unit: 'page', from: 1, to: 90, start: MON, end: '2026-12-27', days: ALL, wt: { 0: 2, 6: 2 }, fixed: false }, MON);
+  P.sync(b, MON);
+  assert.deepStrictEqual(P.schedule(b, MON).map(x => x.n), [10, 10, 10, 10, 10, 20, 20]);
+});
+
+t('하루 최대 분량: 넘치면 마감 뒤로, 마감 고정이면 cap 경고', () => {
+  const MON = '2026-12-21';
+  const b = P.make({ name: 'c', unit: 'page', from: 1, to: 100, start: MON, end: '2026-12-25', days: [1, 2, 3, 4, 5], cap: 15, fixed: true }, MON);
+  P.sync(b, MON);
+  const s = P.schedule(b, MON);
+  assert.ok(Math.max(...s.map(x => x.n)) <= 15);
+  assert.strictEqual(s.reduce((a, x) => a + x.n, 0), 100);
+  assert.ok(P.projectedEnd(b, MON) > '2026-12-25');
+  assert.strictEqual(P.warn(b, MON), 'cap');
+  const ok = P.make({ name: 'd', unit: 'page', from: 1, to: 50, start: MON, end: '2026-12-25', days: [1, 2, 3, 4, 5], cap: 15, fixed: true }, MON);
+  P.sync(ok, MON);
+  assert.strictEqual(P.warn(ok, MON), null);
+  assert.strictEqual(P.projectedEnd(ok, MON), '2026-12-25');
+});
+
+t('마감 조정 미리보기·필요한 마감', () => {
+  const MON = '2026-12-21';
+  const b = P.make({ name: 'p', unit: 'page', from: 1, to: 100, start: MON, end: '2026-12-30', days: ALL, fixed: true }, MON);
+  P.sync(b, MON); // 하루 10쪽
+  const later = '2026-12-26'; // 5일 동안 못 함
+  P.sync(b, later);
+  const now = P.preview(b, later, b.end), ext = P.preview(b, later, P.add(b.end, 5));
+  assert.ok(now.max > ext.max);
+  assert.strictEqual(b.end, '2026-12-30'); // 원본은 그대로
+  const need = P.needEnd(b, later);
+  assert.ok(P.preview(b, later, need).max <= b.base);
+  assert.ok(P.preview(b, later, P.add(need, -1)).max > b.base);
+  const fresh = P.make({ name: 'q', unit: 'page', from: 1, to: 70, start: MON, end: '2026-12-27', days: ALL, fixed: true }, MON);
+  P.sync(fresh, MON);
+  assert.strictEqual(P.needEnd(fresh, MON), '2026-12-27');
+});
+
 console.log(n + ' tests passed');
