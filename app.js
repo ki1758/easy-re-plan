@@ -139,7 +139,7 @@ function vToday() {
   }).join('');
   let note = '';
   if (!list.length) note = S.books.length
-    ? `<div class="card empty"><b>오늘은 일정이 없어요</b>${isOff(today) ? '쉬는 날로 정한 날이에요.' : '쉬는 날이에요.'} 이번 주 일정은 <button class="nm" data-v="week" style="font-weight:500;color:var(--acc)">이번 주</button>에서 볼 수 있어요.</div>`
+    ? `<div class="card empty"><b>오늘은 일정이 없어요</b>${isOff(today) ? '쉬는 날로 정한 날이에요.' : '쉬는 날이에요.'} 이번 주 일정은 <button class="nm" data-v="plan" style="font-weight:500;color:var(--acc)">계획</button>에서 볼 수 있어요.</div>`
     : `<div class="card empty"><b>첫 목표를 만들어 보세요</b>책 한 권, 강의 30강, 보고서 5개처럼 분량과 마감을 넣으면<br>하루 몫으로 나눠 드려요. 오늘 못 끝낸 일은 알아서 다음 작업일로 넘겨요.<div class="btns center"><button class="btn" id="add">+ 새 목표</button></div></div>`;
   else if (done === list.length) note = `<p class="small" style="text-align:center;margin-top:14px">오늘 몫을 모두 끝냈어요. 잘못 눌렀으면 다시 눌러 취소할 수 있어요(오늘 안에만).</p>`;
   return `<div class="day-hd"><div><h1>${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일</h1><div class="clock" id="clock">${clock()}</div></div>${ring}</div>`
@@ -158,7 +158,7 @@ function vWeek() {
     b.chunks.forEach((c, ci) => { if (c.n && c.done === today && !(b.cur && b.cur.date === today && b.cur.ci === ci)) by[today].push({ b, x: { ci, r: c.r, done: today, early: c.plan } }); });
   });
   const total = days.reduce((s, d) => s + by[d].length, 0);
-  if (!S.books.length) return `<h2>이번 주</h2><div class="card empty"><b>아직 목표가 없어요</b><div class="btns center"><button class="btn" id="add">+ 새 목표</button></div></div>`;
+  if (!S.books.length) return '';
   return `<h2>이번 주 <small>${mdw(days[0])} ~ ${mdw(days[6])} · 일정 ${total}개</small></h2>
   <p class="small" style="margin-top:-4px">분량형은 앞으로 할 몫도 미리 끝낼 수 있어요. 습관형은 그날만 체크해요. 야근·출장·휴가가 있으면 그날을 <b>쉬는 날</b>로 정하세요. 그날 몫은 다른 작업일로 옮겨져요.</p>
   <div class="week">${days.map(d => {
@@ -176,7 +176,18 @@ function vWeek() {
   }).join('')}</div>`;
 }
 
-// ---------- 목표 ----------
+// ---------- 계획 ----------
+function vPlan() {
+  const rows = S.books.map(b => {
+    const what = isH(b) ? `습관 · ${hMode(b)}${b.goal ? ' · ' + esc(b.goal) : ''}` : `${P.total(b)}${esc(P.unitWord(b))} · ${daysText(b.days)} · ${b.fixed ? '마감 고정' : '마감 유동'}`;
+    return `<div class="prow" style="${cc(b)}"><span class="dot"></span><span class="t">${nameBtn(b)}${tagHtml(b)}<small>${what} · ${mdw(b.start)} ~ ${mdw(b.end)}</small></span><button class="btn ghost sm" data-edit="${esc(b.id)}">수정</button></div>`;
+  }).join('');
+  return `<div class="day-hd"><h1>계획</h1><button class="btn" id="add">+ 새 목표</button></div>
+  ${rows ? `<div class="card plist">${rows}</div>` : `<div class="card empty"><b>첫 목표를 만들어 보세요</b>책 한 권, 강의 30강, 보고서 5개처럼 분량과 마감을 넣으면 하루 몫으로 나눠 드려요.<br>새벽 기상·계단 오르기처럼 그날 했는지만 체크하는 습관도 올릴 수 있어요.</div>`}
+  ${vWeek()}`;
+}
+
+// ---------- 진도 ----------
 function vGoals() {
   const list = S.books.map(b => {
     if (isH(b)) { const s = hStat(b), pct = s.total ? Math.round(s.done / s.total * 100) : 0;
@@ -191,8 +202,8 @@ function vGoals() {
       <div class="meta"><span>${dd}/${T}${esc(P.unitWord(b))}</span><span>${daysText(b.days)} · ${b.fixed ? '마감 고정' : '마감 유동'}</span><span>예상 완료 ${e.txt}</span></div>
     </div>`;
   }).join('');
-  return warnBox() + `<div class="day-hd"><h1>목표 <small class="small" style="font-weight:400">${S.books.length}개 진행 중</small></h1><button class="btn" id="add">+ 새 목표</button></div>
-    ${list || '<div class="card empty"><b>진행 중인 목표가 없어요</b>책, 강의, 자격증 공부, 업무 과제처럼 나눠서 할 일을 올려 보세요.</div>'}
+  return warnBox() + `<div class="day-hd"><h1>진도 <small class="small" style="font-weight:400">${S.books.length}개 진행 중</small></h1></div>
+    ${list ? `<p class="small" style="margin-top:-4px">이름을 누르면 달력과 전체 일정을 볼 수 있어요.</p>${list}` : '<div class="card empty"><b>진행 중인 목표가 없어요</b>계획에서 새 목표를 올리면 여기서 진행률과 예상 완료일을 볼 수 있어요.<div class="btns center"><button class="btn" data-v="plan">계획으로</button></div></div>'}
     ${backupNag()}`;
 }
 
@@ -207,7 +218,7 @@ function vSet() {
   return `<h2>설정</h2>
   <div class="card box">
     <h3 class="sh">쉬는 날 · 휴가</h3>
-    <p class="small">야근·출장·휴가처럼 못 하는 날을 정하면, 분량형은 그날 몫을 다른 작업일로 옮겨요(마감 고정이면 남은 날에 다시 나눔). 습관형은 그날을 세지 않아요. 하루씩은 <button class="nm link2" data-v="week">이번 주</button>에서도 정할 수 있어요.</p>
+    <p class="small">야근·출장·휴가처럼 못 하는 날을 정하면, 분량형은 그날 몫을 다른 작업일로 옮겨요(마감 고정이면 남은 날에 다시 나눔). 습관형은 그날을 세지 않아요. 하루씩은 <button class="nm link2" data-v="plan">계획</button>의 이번 주 일정에서도 정할 수 있어요.</p>
     <div class="two"><div><label for="o-from">시작</label><input id="o-from" type="date" value="${today}"></div><div><label for="o-to">끝</label><input id="o-to" type="date" value="${today}"></div></div>
     <div class="btns"><button class="btn sm" id="o-add">쉬는 날 추가</button></div>
     ${rg.length ? `<ul class="offl">${rg.map(([x, z]) => `<li><span>${x === z ? dlabel(x) : `${dlabel(x)} ~ ${dlabel(z)} (${P.diff(x, z) + 1}일)`}</span><button class="btn ghost sm" data-offdel="${x}|${z}">삭제</button></li>`).join('')}</ul>` : '<p class="small">앞으로 정해 둔 쉬는 날이 없어요.</p>'}
@@ -288,7 +299,7 @@ function vBook() {
     return `<tr class="${d === today ? 'today' : ''}"><td><button class="mini" data-tick="${c.ci}" aria-label="${lab} 완료">${CHECK}</button></td><td>${d ? mdw(d) + (d === today ? ' 오늘' : '') : '-'}</td><td>${lab}</td></tr>`;
   }).join('');
   const w = P.warn(b, today);
-  return `<button class="back" data-v="goals">‹ 목표</button>
+  return `<button class="back" data-v="prog">‹ 진도</button>
     <div class="detail-hd" style="${cc(b)}"><h1>${esc(b.name)}</h1>${tagHtml(b)}</div>
     ${w ? warnBox(b.id) : ''}
     <div class="stats"><div class="card"><b>${pct}%</b><span>${dd}/${T}${esc(P.unitWord(b))}</span></div>
@@ -331,7 +342,7 @@ function vHabit(b) {
     const plan = !ok && !skip && !off && inP && ds >= today && hDue(b, ds);
     return `<div class="cday${ds === today ? ' now' : ''}${ok ? ' ok' : ''}${skip ? ' miss' : ''}${plan ? ' has' : ''}${off ? ' offd' : ''}"><b>${d}</b>${ok ? '<i>✓ 했음</i>' : skip ? '<i>안 함</i>' : off ? '<i>쉬는 날</i>' : ''}</div>`;
   });
-  return `<button class="back" data-v="goals">‹ 목표</button>
+  return `<button class="back" data-v="prog">‹ 진도</button>
     <div class="detail-hd" style="${cc(b)}"><h1>${esc(b.name)}</h1>${tagHtml(b)}</div>
     <div class="stats"><div class="card"><b>${s.recent ? s.recent.replace(/^(최근 7일|이번 주) /, '') : '-'}</b><span>${b.freq ? '이번 주' : '최근 7일'}</span></div>
       <div class="card"><b>${s.done + s.missed ? s.rate + '%' : '-'}</b><span>지금까지 달성률</span></div>
@@ -349,16 +360,16 @@ function vHabit(b) {
       <div class="btns">${hDue(b, today) ? `<button class="btn sm" data-hb="${esc(b.id)}">${log[today] ? '오늘 했음 취소' : '오늘 했어요'}</button>` : ''}<button class="btn ghost sm" data-edit="${esc(b.id)}">수정</button>
       ${delId === b.id ? `<button class="btn red sm" data-delok="${esc(b.id)}">정말 삭제</button><button class="btn ghost sm" data-delno="1">취소</button>` : `<button class="btn ghost sm" data-del="${esc(b.id)}">삭제</button>`}</div>
     </div>
-    <h2>달력 <small>기간이 끝나면 다음 날 기록으로 옮겨져요</small></h2>${cal}`;
+    <h2>달력 <small>기간이 끝나면 다음 날 완료 목록으로 옮겨져요</small></h2>${cal}`;
 }
 
 // ---------- 기록 ----------
 const rk = x => x.id + '|' + x.done + '|' + x.name;
 function vRec() {
   const r = [...S.records].sort((a, z) => z.done.localeCompare(a.done));
-  if (!r.length) return '<h2>기록</h2><div class="card empty"><b>아직 끝낸 목표가 없어요</b>목표를 끝까지 마치면 여기에 쌓여요.</div>';
+  if (!r.length) return '<h2>완료</h2><div class="card empty"><b>아직 끝낸 목표가 없어요</b>목표를 끝까지 마치면 여기에 쌓여요.</div>';
   const pr = r.filter(x => x.kind !== 'habit'), onTime = pr.filter(x => x.realDays <= x.planDays).length;
-  return `<h2>기록</h2>
+  return `<h2>완료</h2>
   <div class="stats"><div class="card"><b>${r.length}개</b><span>끝낸 목표</span></div><div class="card"><b>${r.reduce((a, x) => a + x.studyDays, 0)}일</b><span>작업한 날</span></div><div class="card"><b>${pr.length ? Math.round(onTime / pr.length * 100) + '%' : '-'}</b><span>계획 안에 끝냄</span></div></div>
   <div class="rec">${r.map(x => `<div class="card box"><span class="badge">${x.kind === 'habit' ? '습관' : '완료'}</span><h3>${esc(x.name)}${x.tag ? `<span class="tag" style="--cc:var(--c5)">${esc(x.tag)}</span>` : ''}</h3>
     <dl class="kv">${x.kind === 'habit' ? `
@@ -527,9 +538,9 @@ function submit(e) {
 
 // ---------- 그리기 ----------
 function render() {
-  const nv = view === 'book' || view === 'form' ? 'goals' : view;
-  ['today', 'week', 'goals', 'rec', 'set'].forEach(v => $('t-' + v).setAttribute('aria-current', nv === v ? 'page' : 'false'));
-  $('main').innerHTML = ({ week: vWeek, goals: vGoals, rec: vRec, form: vForm, book: vBook, set: vSet }[view] || vToday)();
+  const nv = view === 'book' ? 'prog' : view === 'form' ? 'plan' : view;
+  ['plan', 'today', 'prog', 'rec', 'set'].forEach(v => $('t-' + v).setAttribute('aria-current', nv === v ? 'page' : 'false'));
+  $('main').innerHTML = ({ plan: vPlan, prog: vGoals, rec: vRec, form: vForm, book: vBook, set: vSet }[view] || vToday)();
   if (view === 'form') {
     $('f-unit').value = book(editId) && !isH(book(editId)) ? book(editId).unit : 'page';
     $('form').addEventListener('submit', submit);
@@ -560,7 +571,7 @@ function done() {
     $('fin-ok').onclick = () => { fresh(); const bb = book(b.id); if (!bb) { $('fin').classList.remove('on'); render(); return; }
       bb.cheered = true; const last = bb.lastTick, dd = bb.done; P.archive(S, today); save(); $('fin').classList.remove('on'); bookId = null; go('rec');
       // 실수로 끝냈을 때: 기록을 빼고 계획으로 되돌림
-      toast('기록에 저장했어요.', '되돌리기', () => { fresh();
+      toast('완료 목록에 저장했어요.', '되돌리기', () => { fresh();
         const i = S.records.map(r => r.id === bb.id && r.done === dd && !r.kind).lastIndexOf(true); if (i >= 0) S.records.splice(i, 1);
         bb.cheered = false; if (last != null) P.untick(bb, today, last);
         if (!book(bb.id)) S.books.push(bb); syncB(bb); save(); bookId = bb.id; go('book'); toast('되돌렸어요. 마지막 완료도 취소했어요.'); }); };
@@ -638,7 +649,7 @@ document.addEventListener('change', e => {
       if (!o || !Array.isArray(o.books)) throw 0;
       if ((S.books.length || S.records.length) && !confirm('지금 기록을 백업 파일 내용으로 바꿀까요?')) return;
       S = { books: o.books, records: Array.isArray(o.records) ? o.records : [], off: Array.isArray(o.off) ? o.off : [], lastExport: o.lastExport || '', rev: S.rev | 0 };
-      syncAll(); go('goals'); toast('백업 파일을 불러왔어요.');
+      syncAll(); go('prog'); toast('백업 파일을 불러왔어요.');
     }).catch(() => toast('이지리플랜 백업 파일이 아니에요.'));
   }
 });
@@ -648,7 +659,7 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (d.q && view === 'form') { $('f-n').value = parseInt(d.q); $('f-u').value = d.q.slice(-1); $('f-n').dispatchEvent(new Event('input')); return; }
   if (d.dset !== undefined && view === 'form') { [0, 1, 2, 3, 4, 5, 6].forEach(i => $('f-d' + i).checked = d.dset.includes(String(i))); preview(); return; }
-  if (d.back) { const id = editId; editId = null; if (id) { bookId = id; go('book'); } else go(S.books.length ? 'goals' : 'today'); return; }
+  if (d.back) { const id = editId; editId = null; if (id) { bookId = id; go('book'); } else go(S.books.length ? 'plan' : 'today'); return; }
   fresh();
   if (d.v) { go(d.v); return; }
   if (d.done) {
@@ -689,7 +700,7 @@ document.addEventListener('click', e => {
   if (d.ics) { ics(book(d.ics)); return; }
   if (d.del) { delId = d.del; keep(() => {}); return; }
   if (d.delno) { delId = null; keep(() => {}); return; }
-  if (d.delok) { S.books = S.books.filter(x => x.id !== d.delok); save(); bookId = null; go('goals'); toast('삭제했어요.'); return; }
+  if (d.delok) { S.books = S.books.filter(x => x.id !== d.delok); save(); bookId = null; go('prog'); toast('삭제했어요.'); return; }
   if (d.recdel) { recAsk = true; keep(() => {}); return; }
   if (d.recclear) { recSel.clear(); recAsk = false; keep(() => {}); return; }
   if (d.recdelok) { const n = recSel.size; S.records = S.records.filter(x => !recSel.has(rk(x))); recSel.clear(); recAsk = false; save(); render(); toast(`기록 ${n}개를 삭제했어요.`); return; }
