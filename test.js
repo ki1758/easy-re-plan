@@ -194,6 +194,26 @@ t('진행 중 수정: 다음에 할 쪽·끝 쪽 바꾸고 다시 나눔', () =>
   assert.strictEqual(sumPages(b), 120);
 });
 
+t('쉬는 날: 마감 유동은 그만큼 뒤로, 마감 고정은 남은 날에 다시 나눔', () => {
+  const MON = '2026-12-21';
+  const free = P.make({ name: 'a', unit: 'page', from: 1, to: 50, start: MON, end: '2026-12-25', days: [1, 2, 3, 4, 5], fixed: false }, MON);
+  P.sync(free, MON);
+  P.setOff(free, ['2026-12-22', '2026-12-23'], MON);
+  assert.deepStrictEqual(P.schedule(free, MON).map(x => x.date), ['2026-12-21', '2026-12-24', '2026-12-25', '2026-12-28', '2026-12-29']);
+  const fx = P.make({ name: 'b', unit: 'page', from: 1, to: 50, start: MON, end: '2026-12-25', days: [1, 2, 3, 4, 5], fixed: true }, MON);
+  P.sync(fx, MON);
+  P.setOff(fx, ['2026-12-22', '2026-12-23'], MON);
+  const s = P.schedule(fx, MON);
+  assert.deepStrictEqual(s.map(x => x.date), ['2026-12-21', '2026-12-24', '2026-12-25']);
+  assert.strictEqual(s.reduce((a, x) => a + x.n, 0), 50);
+  // 오늘을 쉬는 날로 하면 오늘 칸이 빠짐
+  P.setOff(free, ['2026-12-21'], MON);
+  assert.strictEqual(P.curChunk(free, MON), null);
+  assert.strictEqual(P.schedule(free, MON)[0].date, '2026-12-22');
+  P.setOff(free, [], MON);
+  assert.ok(P.curChunk(free, MON));
+});
+
 t('예전 버전 데이터 변환', () => {
   const old = { id: 'o', name: '옛책', unit: 'page', from: 1, to: 20, pos: 9, seq: [4, 4, 4, 4, 4], k: 2, base: 4,
     log: [{ date: '2026-12-17', a: 1, b: 4 }, { date: '2026-12-18', a: 5, b: 8 }],

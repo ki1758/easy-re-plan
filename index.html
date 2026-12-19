@@ -114,7 +114,7 @@ h2 small{font-weight:400;color:var(--sub);font-size:13px;margin-left:6px}
 .cday i{font-style:normal;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 .cday.has{background:color-mix(in srgb,var(--cc,var(--acc)) 14%,var(--card))}
 .cday.ok{background:var(--ok-soft)}.cday.ok i{color:var(--ok)}
-.cday.miss{background:var(--warn-soft)}.cday.miss i{color:var(--warn)}
+.cday.miss{background:var(--soft)}.cday.miss i{color:var(--faint)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg label{margin:0;cursor:pointer}
 .seg input{position:absolute;opacity:0;width:1px;height:1px}
@@ -178,7 +178,25 @@ details.set h4{margin:14px 0 4px;font-size:14px}
 .modal .ico{width:56px;height:56px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 12px;font-size:28px}
 .modal dl{text-align:left;background:var(--soft);border-radius:10px;padding:12px 14px;margin:14px 0 4px}
 #confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:11;display:none}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:12;max-width:90vw;font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;align-items:center;gap:14px;z-index:12;max-width:90vw;font-size:14px}
+#toast button{border:0;background:none;color:var(--bg);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 2px;font-size:14px;white-space:nowrap}
+.gear{border:0;background:none;width:40px;height:40px;border-radius:8px;cursor:pointer;color:var(--sub);display:grid;place-items:center;flex:none}
+.gear svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none}
+.gear:hover{background:var(--soft)}.gear[aria-current=page]{background:var(--ink);color:var(--bg)}
+.alert.soft{background:var(--soft);border-color:var(--line);color:var(--sub)}
+div.alert{cursor:default}
+.alert .fix{margin-top:8px}
+.alert .fix .btn.ghost{background:var(--card)}
+.wd.off{opacity:.75;background:repeating-linear-gradient(135deg,var(--card) 0 10px,var(--soft) 10px 20px)}
+button.link{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;padding:2px 4px;font-weight:500}
+.link2{color:var(--acc)!important;text-decoration:underline}
+.offl{list-style:none;padding:0;margin:10px 0 0}
+.offl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.cday.offd{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--card) 6px 12px)}.cday.offd i{color:var(--faint)}
+h3.sh{margin:0 0 6px;font-size:15px}
+details.more{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details.more summary{cursor:pointer;font-weight:500;font-size:14px}
+details.more summary .small{color:var(--sub);font-weight:400;font-size:13px;margin-left:6px}
 @media(max-width:600px){
   .wrap{padding:0 14px calc(90px + env(safe-area-inset-bottom))}
   header{backdrop-filter:none;background:var(--bg)}
@@ -189,6 +207,7 @@ details.set h4{margin:14px 0 4px;font-size:14px}
   nav button[aria-current=page]{background:none;color:var(--acc)}
   nav button:hover{background:none}
   #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+  .gear{margin-left:auto}
   .day-hd h1{font-size:22px}
   .logo{font-size:17px}.subt{font-size:11.5px}
   .task{padding:12px 12px;gap:10px}
@@ -209,6 +228,7 @@ details.set h4{margin:14px 0 4px;font-size:14px}
     <button id="t-goals" data-v="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 5h13l-2 4 2 4H4"/></svg>목표</button>
     <button id="t-rec" data-v="rec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16l-7-4-7 4z"/></svg>기록</button>
   </nav>
+  <button id="t-set" class="gear" data-v="set" type="button" aria-label="설정 (쉬는 날·백업)" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></header>
 <main class="wrap" id="main"><p>불러오는 중…</p></main>
 <div id="ask" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="ask-t"><div>
@@ -226,8 +246,8 @@ details.set h4{margin:14px 0 4px;font-size:14px}
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=6"></script>
-<script src="backup.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="plan.js?v=7"></script>
+<script src="backup.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

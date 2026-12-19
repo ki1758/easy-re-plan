@@ -27,12 +27,14 @@
     return P.add(start, (u === 'w' ? 7 * n : n) - 1);
   };
 
-  P.studyDays = (from, to, days) => {
+  // off: 쉬는 날(휴가 등) 날짜 목록. 그날은 작업일에서 빠진다
+  P.studyDays = (from, to, days, off) => {
     const r = [];
     if (!days || !days.length || from > to) return r;
-    for (let s = from; s <= to; s = P.add(s, 1)) if (days.includes(P.dow(s))) r.push(s);
+    for (let s = from; s <= to; s = P.add(s, 1)) if (days.includes(P.dow(s)) && !(off && off.includes(s))) r.push(s);
     return r;
   };
+  P.work = (b, d) => b.days.includes(P.dow(d)) && !(b.off && b.off.includes(d));
 
   // R을 n일에 고르게 섞어 나누기 (3·3·4·3·3·4…)
   P.split = (R, n) => {
@@ -64,7 +66,7 @@
 
   // 앞당겨 끝낸 칸이 원래 차지하던 날(아직 안 지난 날)은 비워 둠 → 다른 칸의 계획 날짜가 그대로 유지됨
   P.reserved = (b, from) => new Set(b.chunks.filter(c => c.done && c.plan && c.plan > c.done && c.plan >= from).map(c => c.plan));
-  const freeDays = (b, from, to) => { const r = P.reserved(b, from); return P.studyDays(from, to, b.days).filter(d => !r.has(d)); };
+  const freeDays = (b, from, to) => { const r = P.reserved(b, from); return P.studyDays(from, to, b.days, b.off).filter(d => !r.has(d)); };
 
   // 안 한 쪽들을 n칸으로 다시 나눔 (끝낸 칸과 오늘 칸은 그대로)
   const resplit = (b, n, skip) => {
@@ -132,7 +134,7 @@
       if (avail < P.undone(b).length) P.replan(b, today, true);
       if (!avail) return b; // 마감 지남: 새 마감을 정할 때까지 표시 안 함
     }
-    if (!b.days.includes(P.dow(today)) || P.reserved(b, today).has(today)) return b;
+    if (!P.work(b, today) || P.reserved(b, today).has(today)) return b;
     const ci = b.chunks.findIndex(c => !c.done);
     if (ci < 0) return b;
     b.cur = { date: today, ci };
@@ -149,7 +151,7 @@
     let d = P.planFrom(b, today), i = 0, guard = 0;
     const rsv = P.reserved(b, d);
     while (i < rest.length && guard++ < 3660) {
-      if (b.days.includes(P.dow(d)) && !rsv.has(d)) { const { c, ci } = rest[i++]; if (c.n) out.push({ date: d, ci, r: c.r, n: c.n, done: null }); }
+      if (P.work(b, d) && !rsv.has(d)) { const { c, ci } = rest[i++]; if (c.n) out.push({ date: d, ci, r: c.r, n: c.n, done: null }); }
       d = P.add(d, 1);
     }
     return out;
@@ -171,6 +173,14 @@
     if (!c || c.done !== today || !c.n) return b;
     c.done = null; delete c.plan; b.done = null; b.cheered = false; b.confirmed = false;
     return b;
+  };
+  P.setOff = (b, off, today) => {
+    b.off = off.slice();
+    if (b.done) return b;
+    const cc = P.curChunk(b, today);
+    if (cc && !cc.done && b.off.includes(today)) b.cur = null;
+    if (b.fixed && P.remaining(b)) P.replan(b, today, true);
+    return P.sync(b, today);
   };
   P.curChunk = (b, today) => (b.cur && b.cur.date === today ? b.chunks[b.cur.ci] : null);
   P.complete = (b, today) => (P.curChunk(b, today) ? P.tick(b, today, b.cur.ci) : b);
