@@ -22,17 +22,39 @@ function load() {
 function fresh() {
   try { const raw = localStorage.getItem(KEY); if (!raw) return; const o = JSON.parse(raw);
     if ((o.rev | 0) === (S.rev | 0)) return;
-    load(); today = P.today(); S.books.forEach(b => P.sync(b, today)); } catch (_) {}
+    load(); today = P.today(); S.books.forEach(syncB); } catch (_) {}
 }
 function save() {
   S.rev = (S.rev | 0) + 1;
   try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; }
   BK.schedule(S);
 }
-function syncAll() { today = P.today(); S.books.forEach(b => P.sync(b, today)); P.archive(S, today); save(); }
+function syncAll() { today = P.today(); S.books.forEach(syncB); P.archive(S, today); hArchive(); save(); }
 function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', 2600); }
 
 const book = id => S.books.find(x => x.id === id);
+// ---- 습관형: 다음 날로 넘기지 않고 그날 했는지만 기록 (b.kind='habit', b.log={날짜:1}) ----
+const isH = b => b.kind === 'habit';
+const plans = () => S.books.filter(b => !isH(b));
+const hDue = (b, d) => d >= b.start && d <= b.end && b.days.includes(P.dow(d));
+const hDays = b => P.studyDays(b.start, b.end, b.days);
+function hStat(b) {
+  const all = hDays(b), log = b.log || {};
+  const done = all.filter(d => log[d]).length, missed = all.filter(d => d < today && !log[d]).length;
+  const past = all.filter(d => d <= today);
+  let streak = 0; for (let i = past.length - 1; i >= 0; i--) { if (log[past[i]]) streak++; else if (past[i] === today) continue; else break; }
+  return { total: all.length, done, missed, left: all.filter(d => d > today || (d === today && !log[d])).length, streak, rate: done + missed ? Math.round(done / (done + missed) * 100) : 0 };
+}
+const syncB = b => { if (!isH(b)) P.sync(b, today); };
+// 기간이 끝난 습관은 다음 날 기록으로 옮김
+function hArchive() {
+  S.books = S.books.filter(b => {
+    if (!isH(b) || today <= b.end) return true;
+    const s = hStat(b);
+    S.records.push({ id: b.id, kind: 'habit', name: b.name, tag: b.tag || '', goal: b.goal || '', start: b.start, done: b.end, planDays: s.total, doneDays: s.done, studyDays: s.done, rate: s.total ? Math.round(s.done / s.total * 100) : 0 });
+    return false;
+  });
+}
 const cc = b => `--cc:var(--c${(b.color | 0) % COLORS})`;
 const dlabel = s => { const d = P.parse(s); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}(${DOW[d.getDay()]})`; };
 const mdw = s => { const d = P.parse(s); return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`; };
@@ -44,7 +66,7 @@ const nameBtn = b => `<button class="nm" data-book="${esc(b.id)}">${esc(b.name)}
 const unitName = x => x.unit === 'count' ? (x.uword || '개') : '쪽';
 
 function warnBox() {
-  return S.books.map(b => [b, P.warn(b, today)]).filter(x => x[1]).map(([b, w]) =>
+  return plans().map(b => [b, P.warn(b, today)]).filter(x => x[1]).map(([b, w]) =>
     `<button class="alert" data-book="${esc(b.id)}"><b>${esc(b.name)}</b> · ${w === 'over'
       ? '마감일이 지났어요. 새 마감을 정해 주세요.'
       : '하루 분량이 처음 계획의 2배를 넘었어요. 마감을 늘릴지 정해 주세요.'} ›</button>`).join('');
@@ -59,12 +81,18 @@ function endInfo(b) {
 
 // ---------- 오늘 ----------
 function vToday() {
-  const list = S.books.filter(b => P.curChunk(b, today) && !b.cur.zero);
-  const done = list.filter(b => P.curChunk(b, today).done).length;
+  const hs = S.books.filter(b => isH(b) && hDue(b, today));
+  const list = plans().filter(b => P.curChunk(b, today) && !b.cur.zero).concat(hs);
+  const isDone = b => isH(b) ? !!(b.log || {})[today] : !!P.curChunk(b, today).done;
+  const done = list.filter(isDone).length;
   const d = P.parse(today);
   const pct = list.length ? done / list.length : 0, C = 2 * Math.PI * 16;
-  const ring = list.length ? `<div class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--soft)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C * pct} ${C}"/></svg><div><b>${done} / ${list.length}</b><br><span>오늘 완료</span></div></div>` : '';
+  const ring = list.length ? `<div class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--soft)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--ok)" stroke-width="5" stroke-linecap="${pct ? 'round' : 'butt'}" stroke-dasharray="${C * pct} ${C}"/></svg><div><b>${done} / ${list.length}</b><br><span>오늘 완료</span></div></div>` : '';
   const rows = list.map(b => {
+    if (isH(b)) { const on = isDone(b), st = hStat(b);
+      return `<div class="card task${on ? ' done' : ''}" style="${cc(b)}">
+      <div class="body">${nameBtn(b)}${tagHtml(b)}<span class="amt"><b>${esc(b.goal || '오늘 하기')}</b> <span class="small">· 습관${st.streak > 1 ? ` · ${st.streak}일 연속` : ''}</span></span></div>
+      <button class="chk${on ? ' on' : ''}" data-hb="${esc(b.id)}" aria-pressed="${on}" aria-label="${esc(b.name)} ${on ? '했음 취소' : '했어요'}">${CHECK}</button></div>`; }
     const c = P.curChunk(b, today);
     return `<div class="card task${c.done ? ' done' : ''}" style="${cc(b)}">
       <div class="body">${nameBtn(b)}${tagHtml(b)}<span class="amt"><b>${esc(P.labelR(b, c.r))}</b></span></div>
@@ -86,6 +114,7 @@ function vWeek() {
   const days = Array.from({ length: 7 }, (_, i) => P.add(today, i));
   const by = {}; days.forEach(d => by[d] = []);
   S.books.forEach(b => {
+    if (isH(b)) { days.forEach(d => { if (hDue(b, d)) by[d].push({ b, x: { habit: 1, done: (b.log || {})[d] ? d : null } }); }); return; }
     P.schedule(b, today).forEach(x => { if (by[x.date]) by[x.date].push({ b, x }); });
     // 오늘 미리 끝낸 다른 날 몫도 오늘 칸에 보여줌
     b.chunks.forEach((c, ci) => { if (c.n && c.done === today && !(b.cur && b.cur.date === today && b.cur.ci === ci)) by[today].push({ b, x: { ci, r: c.r, done: today, early: c.plan } }); });
@@ -93,12 +122,14 @@ function vWeek() {
   const total = days.reduce((s, d) => s + by[d].length, 0);
   if (!S.books.length) return `<h2>이번 주</h2><div class="card empty"><b>아직 목표가 없어요</b><div class="btns center"><button class="btn" id="add">+ 새 목표</button></div></div>`;
   return `<h2>이번 주 <small>${mdw(days[0])} ~ ${mdw(days[6])} · 일정 ${total}개</small></h2>
-  <p class="small" style="margin-top:-4px">앞으로 할 몫도 미리 끝낼 수 있어요. 미리 끝낸 날은 비워 두고 다른 일정은 그대로 둡니다.</p>
+  <p class="small" style="margin-top:-4px">분량형은 앞으로 할 몫도 미리 끝낼 수 있어요. 습관형은 그날만 체크해요.</p>
   <div class="week">${days.map(d => {
     const it = by[d], isT = d === today;
     const dn = it.filter(o => o.x.done).length;
     return `<div class="card wd${isT ? ' now' : ''}"><h3><b>${isT ? '오늘 · ' : ''}${mdw(d)}</b><span class="wsum">${it.length ? `${dn}/${it.length}` : ''}</span></h3>
       ${it.length ? it.map(({ b, x }) => {
+        if (x.habit) return `<div class="wi${x.done ? ' done' : ''}" style="${cc(b)}"><span class="dot"></span><span class="t">${esc(b.name)}<small>${esc(b.goal || '습관')}</small></span>
+        ${isT ? `<button class="mini${x.done ? ' on' : ''}" data-hb="${esc(b.id)}" aria-label="${esc(b.name)} ${x.done ? '했음 취소' : '했어요'}">${CHECK}</button>` : '<span class="small">습관</span>'}</div>`;
         const can = !x.done || x.done === today;
         return `<div class="wi${x.done ? ' done' : ''}" style="${cc(b)}"><span class="dot"></span><span class="t">${esc(b.name)}<small>${esc(P.labelR(b, x.r))}${x.early && x.early !== today ? ' · 미리 끝냄' : ''}</small></span>
         <button class="mini${x.done ? ' on' : ''}${can ? '' : ' lock'}" ${can ? `data-wk="${esc(b.id)}|${x.ci}"` : 'disabled'} aria-label="${esc(b.name)} ${esc(P.labelR(b, x.r))} ${x.done ? '완료 취소' : isT ? '완료' : '미리 완료'}">${CHECK}</button></div>`;
@@ -109,6 +140,11 @@ function vWeek() {
 // ---------- 목표 ----------
 function vGoals() {
   const list = S.books.map(b => {
+    if (isH(b)) { const s = hStat(b), pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+      return `<div class="card goal" style="${cc(b)}">
+      <div class="top"><div>${nameBtn(b)}${tagHtml(b)}</div><span class="pct">${s.done}/${s.total}일</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="meta"><span>습관${b.goal ? ' · ' + esc(b.goal) : ''}</span><span>${daysText(b.days)} · ${mdw(b.end)}까지</span><span>${s.missed ? `<span class="late">놓친 날 ${s.missed}</span>` : '놓친 날 없음'}${s.streak > 1 ? ` · ${s.streak}일 연속` : ''}</span></div></div>`; }
     const T = P.total(b), dd = P.donePages(b), pct = Math.round(dd / T * 100), e = endInfo(b);
     return `<div class="card goal" style="${cc(b)}">
       <div class="top"><div>${nameBtn(b)}${tagHtml(b)}</div><span class="pct">${pct}%</span></div>
@@ -147,6 +183,7 @@ function calMonths(from, to) {
 function vBook() {
   const b = book(bookId);
   if (!b) return '<div class="card empty"><b>목표를 찾을 수 없어요</b></div>';
+  if (isH(b)) return vHabit(b);
   const T = P.total(b), dd = P.donePages(b), pct = Math.round(dd / T * 100), e = endInfo(b);
   const plan = P.schedule(b, today).filter(x => !x.done);
   const byDate = {};
@@ -210,20 +247,61 @@ function vBook() {
     ${rows ? `<div class="card scroll"><table><thead><tr><th>완료</th><th>날짜</th><th>분량</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="small">남은 일정이 없어요.</p>'}`;
 }
 
+function calBox(from, to, cell) {
+  const months = calMonths(from, to);
+  const ym = ([y, m]) => `${y}-${String(m + 1).padStart(2, '0')}`;
+  let mi = months.findIndex(x => ym(x) === (calYM || today.slice(0, 7)));
+  if (mi < 0) mi = Math.max(0, today < from ? 0 : months.length - 1);
+  const [y, m] = months[mi];
+  const lead = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
+  let cells = '<span></span>'.repeat(lead);
+  for (let d = 1; d <= n; d++) cells += cell(P.fmt(new Date(y, m, d)), d);
+  return `<div class="card box"><div class="calhd"><button class="btn ghost sm" ${mi > 0 ? `data-cal="${ym(months[mi - 1])}"` : 'disabled'} aria-label="이전 달">◀</button><h3>${y}년 ${m + 1}월</h3><button class="btn ghost sm" ${mi < months.length - 1 ? `data-cal="${ym(months[mi + 1])}"` : 'disabled'} aria-label="다음 달">▶</button></div>
+    <div class="grid">${DOW.map(w => `<span class="w">${w}</span>`).join('')}${cells}</div></div>`;
+}
+function vHabit(b) {
+  const s = hStat(b), log = b.log || {}, pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+  const cal = calBox(b.start, b.end, (ds, d) => {
+    const due = hDue(b, ds), ok = log[ds], miss = due && !ok && ds < today;
+    return `<div class="cday${ds === today ? ' now' : ''}${ok ? ' ok' : ''}${miss ? ' miss' : ''}${due && !ok && !miss ? ' has' : ''}"><b>${d}</b>${ok ? '<i>✓ 했음</i>' : miss ? '<i>놓침</i>' : ''}</div>`;
+  });
+  return `<button class="back" data-v="goals">‹ 목표</button>
+    <div class="detail-hd" style="${cc(b)}"><h1>${esc(b.name)}</h1>${tagHtml(b)}</div>
+    <div class="stats"><div class="card"><b>${s.done}/${s.total}일</b><span>한 날 / 전체</span></div>
+      <div class="card"><b>${s.rate}%</b><span>지난 날 달성률</span></div>
+      <div class="card"><b>${s.streak}일</b><span>연속</span></div></div>
+    <div class="card box" style="${cc(b)}">
+      <div class="bar" style="margin-top:0"><i style="width:${pct}%"></i></div>
+      <dl class="kv">
+        <dt>종류</dt><dd>습관형 (밀리지 않음, 그날 했는지만)</dd>
+        ${b.goal ? `<dt>하루 목표</dt><dd>${esc(b.goal)}</dd>` : ''}
+        <dt>요일</dt><dd>${daysText(b.days)}</dd>
+        <dt>기간</dt><dd>${dlabel(b.start)} ~ ${dlabel(b.end)}</dd>
+        <dt>놓친 날</dt><dd>${s.missed}일 · 남은 날 ${s.left}일</dd>
+      </dl>
+      <div class="btns">${hDue(b, today) ? `<button class="btn sm" data-hb="${esc(b.id)}">${log[today] ? '오늘 했음 취소' : '오늘 했어요'}</button>` : ''}<button class="btn ghost sm" data-edit="${esc(b.id)}">수정</button>
+      ${delId === b.id ? `<button class="btn red sm" data-delok="${esc(b.id)}">정말 삭제</button><button class="btn ghost sm" data-delno="1">취소</button>` : `<button class="btn ghost sm" data-del="${esc(b.id)}">삭제</button>`}</div>
+    </div>
+    <h2>달력 <small>기간이 끝나면 다음 날 기록으로 옮겨져요</small></h2>${cal}`;
+}
+
 // ---------- 기록 ----------
 const rk = x => x.id + '|' + x.done + '|' + x.name;
 function vRec() {
   const r = [...S.records].sort((a, z) => z.done.localeCompare(a.done));
   if (!r.length) return '<h2>기록</h2><div class="card empty"><b>아직 끝낸 목표가 없어요</b>목표를 끝까지 마치면 여기에 쌓여요.</div>';
-  const onTime = r.filter(x => x.realDays <= x.planDays).length;
+  const pr = r.filter(x => x.kind !== 'habit'), onTime = pr.filter(x => x.realDays <= x.planDays).length;
   return `<h2>기록</h2>
-  <div class="stats"><div class="card"><b>${r.length}개</b><span>끝낸 목표</span></div><div class="card"><b>${r.reduce((a, x) => a + x.studyDays, 0)}일</b><span>작업한 날</span></div><div class="card"><b>${Math.round(onTime / r.length * 100)}%</b><span>계획 안에 끝냄</span></div></div>
-  <div class="rec">${r.map(x => `<div class="card box"><span class="badge">완료</span><h3>${esc(x.name)}${x.tag ? `<span class="tag" style="--cc:var(--c5)">${esc(x.tag)}</span>` : ''}</h3>
-    <dl class="kv">
+  <div class="stats"><div class="card"><b>${r.length}개</b><span>끝낸 목표</span></div><div class="card"><b>${r.reduce((a, x) => a + x.studyDays, 0)}일</b><span>작업한 날</span></div><div class="card"><b>${pr.length ? Math.round(onTime / pr.length * 100) + '%' : '-'}</b><span>계획 안에 끝냄</span></div></div>
+  <div class="rec">${r.map(x => `<div class="card box"><span class="badge">${x.kind === 'habit' ? '습관' : '완료'}</span><h3>${esc(x.name)}${x.tag ? `<span class="tag" style="--cc:var(--c5)">${esc(x.tag)}</span>` : ''}</h3>
+    <dl class="kv">${x.kind === 'habit' ? `
+      <dt>기간</dt><dd>${mdw(x.start)} ~ ${dlabel(x.done)}</dd>
+      <dt>한 날</dt><dd>${x.doneDays}/${x.planDays}일 (${x.rate}%)</dd>${x.goal ? `<dt>하루 목표</dt><dd>${esc(x.goal)}</dd>` : ''}
+    ` : `
       <dt>기간</dt><dd>${mdw(x.start)} ~ ${dlabel(x.done)}</dd>
       <dt>계획 / 실제</dt><dd>${x.planDays}일 / ${x.realDays}일${x.realDays > x.planDays ? ` <span class="late">+${x.realDays - x.planDays}</span>` : x.realDays < x.planDays ? ` <span class="fast">-${x.planDays - x.realDays}</span>` : ''}</dd>
       <dt>작업한 날</dt><dd>${x.studyDays}일</dd>
-      <dt>분량</dt><dd>${x.amount}${esc(unitName(x))}</dd>
+      <dt>분량</dt><dd>${x.amount}${esc(unitName(x))}</dd>`}
     </dl><label class="rsel"><input type="checkbox" data-rsel="${esc(rk(x))}"${recSel.has(rk(x)) ? ' checked' : ''}> 선택</label></div>`).join('')}</div>
   ${recSel.size ? `<div class="card delbar"><span>${recSel.size}개 선택${recAsk ? ' · 지우면 되돌릴 수 없어요' : ''}</span><span class="btns" style="margin:0">${recAsk
     ? `<button class="btn red sm" data-recdelok="1">정말 삭제</button><button class="btn ghost sm" data-recclear="1">취소</button>`
@@ -233,12 +311,19 @@ function vRec() {
 // ---------- 목표 만들기 / 수정 ----------
 function vForm() {
   const b = book(editId);
-  const f = b || { name: '', tag: '', color: S.books.length % COLORS, unit: 'page', uword: '', from: 1, to: '', units: '', starts: null, start: today, end: P.endOf(today, 30, 'd'), days: [1, 2, 3, 4, 5], fixed: false };
+  const f = b || { kind: 'plan', goal: '', name: '', tag: '', color: S.books.length % COLORS, unit: 'page', uword: '', from: 1, to: '', units: '', starts: null, start: today, end: P.endOf(today, 30, 'd'), days: [1, 2, 3, 4, 5], fixed: false };
   return `<button class="back" data-back="1">‹ 취소</button><h2 style="margin-top:10px">${b ? '계획 수정' : '새 목표'}</h2>
   <form id="form" novalidate>
+    <label>종류</label>
+    <div class="seg" role="radiogroup" aria-label="목표 종류">
+      <label><input type="radio" name="f-kind" value="plan" ${isH(f) ? '' : 'checked'} ${b ? 'disabled' : ''}><span><b>분량형</b><small>책 300쪽, 강의 30강처럼 나눠서 하기. 못 하면 다음 날로 밀림</small></span></label>
+      <label><input type="radio" name="f-kind" value="habit" ${isH(f) ? 'checked' : ''} ${b ? 'disabled' : ''}><span><b>습관형</b><small>3천 보 걷기처럼 그날 했는지만. 밀리지 않음</small></span></label>
+    </div>
     <label for="f-name">목표 이름</label><input id="f-name" value="${esc(f.name)}" placeholder="예: 정보처리기사 필기, 클린 코드 읽기, 분기 보고서">
     <div class="two"><div><label for="f-tag">분류 (선택)</label><input id="f-tag" value="${esc(f.tag || '')}" placeholder="업무 · 자격증 · 독서" maxlength="12"></div>
       <div><label>색</label><div class="colors">${Array.from({ length: COLORS }, (_, i) => `<label><input type="radio" name="f-color" value="${i}" ${((f.color | 0) % COLORS) === i ? 'checked' : ''} aria-label="색 ${i + 1}"><span style="--cc:var(--c${i})"></span></label>`).join('')}</div></div></div>
+    <div id="f-hwrap"><label for="f-goal">하루 목표 (선택)</label><input id="f-goal" value="${esc(f.goal || '')}" placeholder="예: 3천 보, 물 2L, 30분" maxlength="20"></div>
+    <div id="f-pwrap">
     <label for="f-unit">분량 단위</label>
     <select id="f-unit"><option value="page">쪽 (책·교재)</option><option value="unit">장 + 쪽 (장별로 나뉜 책)</option><option value="count">개수 (강의·문제·건·회 등)</option></select>
     <div id="f-uwrap">
@@ -250,16 +335,17 @@ function vForm() {
       <div><label for="f-from">${b ? '다음에 할' : '시작'} <span class="uw">쪽</span></label><input id="f-from" type="number" inputmode="numeric" min="1" value="${esc(b ? P.firstUndonePage(b) : f.from)}"></div>
       <div><label for="f-to">마지막 <span class="uw">쪽</span></label><input id="f-to" type="number" inputmode="numeric" min="1" value="${esc(f.to)}" placeholder="예: 320"></div>
     </div>
+    </div>
     <div class="two">
       <div><label for="f-start">시작일</label><input id="f-start" type="date" value="${esc(f.start)}" ${b ? 'disabled' : ''}></div>
       <div><label for="f-end">마감일</label><input id="f-end" type="date" value="${esc(f.end)}"></div>
     </div>
     <div class="quick" role="group" aria-label="기간 빠른 선택">${[[1, 'w', '1주'], [2, 'w', '2주'], [1, 'm', '1개월'], [2, 'm', '2개월'], [3, 'm', '3개월'], [6, 'm', '6개월']].map(([n, u, t]) => `<button type="button" class="btn ghost sm" data-q="${n}${u}">${t}</button>`).join('')}</div>
-    <label>작업 요일</label>
+    <label id="f-dlab">작업 요일</label>
     <div class="days">${WEEK.map(i => `<label><input type="checkbox" id="f-d${i}" ${f.days.includes(i) ? 'checked' : ''}><span>${DOW[i]}</span></label>`).join('')}</div>
     <div class="quick"><button type="button" class="btn ghost sm" data-dset="12345">평일</button><button type="button" class="btn ghost sm" data-dset="06">주말</button><button type="button" class="btn ghost sm" data-dset="0123456">매일</button></div>
     <p class="dsum" id="f-dsum" aria-live="polite"></p>
-    <label class="check"><input type="checkbox" id="f-fixed" ${f.fixed ? 'checked' : ''}>
+    <label class="check" id="f-fwrap"><input type="checkbox" id="f-fixed" ${f.fixed ? 'checked' : ''}>
       <span><b>마감 고정</b><br><span class="small">켜면 밀려도 마감일은 그대로, 남은 날의 하루 몫이 늘어나요(2배가 넘으면 알려 드려요). 끄면 하루 몫은 그대로, 밀린 만큼 마감이 뒤로 늘어나요.</span></span></label>
     <div class="preview" id="f-pre" aria-live="polite"></div>
     <div class="err" id="f-err" role="alert"></div>
@@ -271,6 +357,15 @@ function readForm() {
   const v = id => $(id).value.trim();
   const unit = v('f-unit');
   const col = document.querySelector('input[name=f-color]:checked');
+  const kind = (document.querySelector('input[name=f-kind]:checked') || {}).value || 'plan';
+  if (kind === 'habit') {
+    const h = { kind, name: v('f-name'), tag: v('f-tag'), color: col ? +col.value : 0, goal: v('f-goal'), start: $('f-start').value, end: $('f-end').value, days: [0, 1, 2, 3, 4, 5, 6].filter(i => $('f-d' + i).checked) };
+    let err = '';
+    if (!h.name) err = '목표 이름을 써 주세요.';
+    else if (!h.start || !h.end || h.end < h.start) err = '마감일이 시작일보다 뒤여야 해요.';
+    else if (!h.days.length) err = '요일을 하루 이상 골라 주세요.';
+    return { f: h, err };
+  }
   const f = {
     name: v('f-name'), tag: v('f-tag'), color: col ? +col.value : 0, unit, uword: unit === 'count' ? (v('f-uword') || '개') : '',
     from: parseInt(v('f-from')), to: parseInt(v('f-to')),
@@ -291,6 +386,16 @@ function readForm() {
 
 function preview() {
   const { f, err } = readForm();
+  const hab = f.kind === 'habit';
+  $('f-hwrap').style.display = hab ? '' : 'none'; $('f-pwrap').style.display = hab ? 'none' : ''; $('f-fwrap').style.display = hab ? 'none' : '';
+  $('f-dlab').textContent = hab ? '하는 요일' : '작업 요일';
+  if (hab) {
+    const d = WEEK.filter(i => $('f-d' + i).checked);
+    $('f-dsum').innerHTML = d.length ? `하는 요일: <b>${daysText(d)}</b> (주 ${d.length}일)` : '<b class="no">요일을 하나 이상 골라 주세요</b>';
+    if (err) { $('f-pre').textContent = '내용을 채우면 며칠 하게 되는지 알려 드려요.'; return; }
+    $('f-pre').innerHTML = `기간 중 <b>${P.studyDays(f.start, f.end, f.days).length}일</b> 체크 · 못 한 날은 다음 날로 넘기지 않고 "놓침"으로만 남아요.`;
+    return;
+  }
   const word = f.unit === 'count' ? (f.uword || '개') : '쪽';
   document.querySelectorAll('.uw').forEach(e => e.textContent = f.unit === 'count' ? '번호' : '쪽');
   $('f-uwrap').style.display = f.unit === 'unit' ? '' : 'none';
@@ -314,6 +419,11 @@ function submit(e) {
   const { f, err } = readForm();
   if (err) { $('f-err').textContent = err; return; }
   const b = book(editId);
+  if (f.kind === 'habit') {
+    if (b) { Object.assign(b, { name: f.name, tag: f.tag, color: f.color, goal: f.goal, end: f.end, days: f.days }); b.edits = (b.edits | 0) + 1; save(); toast('수정했어요.'); bookId = b.id; editId = null; go('book'); return; }
+    const nb = Object.assign({ id: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), log: {}, created: today }, f);
+    S.books.push(nb); save(); toast('습관을 만들었어요.'); editId = null; bookId = nb.id; go('book'); return;
+  }
   if (b) {
     P.edit(b, Object.assign({}, f, { next: f.from }), today); P.sync(b, today); b.edits = (b.edits | 0) + 1;
     save(); toast('수정했어요. 오늘부터 다시 나눴어요.');
@@ -331,7 +441,7 @@ function render() {
   ['today', 'week', 'goals', 'rec'].forEach(v => $('t-' + v).setAttribute('aria-current', nv === v ? 'page' : 'false'));
   $('main').innerHTML = ({ week: vWeek, goals: vGoals, rec: vRec, form: vForm, book: vBook }[view] || vToday)();
   if (view === 'form') {
-    $('f-unit').value = book(editId) ? book(editId).unit : 'page';
+    $('f-unit').value = book(editId) && !isH(book(editId)) ? book(editId).unit : 'page';
     $('form').addEventListener('submit', submit);
     $('form').addEventListener('input', preview);
     $('form').addEventListener('change', preview);
@@ -447,6 +557,12 @@ document.addEventListener('click', e => {
     keep(() => { if (was) P.undo(b, today); else P.complete(b, today); save(); });
     toast(was ? '완료를 취소했어요.' : '오늘 몫을 끝냈어요.'); return;
   }
+  if (d.hb) {
+    const b = book(d.hb); if (!b || !hDue(b, today)) return;
+    b.log = b.log || {}; const was = !!b.log[today];
+    keep(() => { if (was) delete b.log[today]; else b.log[today] = 1; save(); });
+    toast(was ? '취소했어요.' : '오늘 했어요!'); return;
+  }
   if (d.wk) {
     const [id, ci] = d.wk.split('|'), b = book(id); if (!b) return;
     const c = b.chunks[+ci]; if (!c) return;
@@ -475,7 +591,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('ask').classList.contains('on')) $('ask-no').click(); });
 // 다른 탭에서 바뀌면 이 탭도 반영
-addEventListener('storage', e => { if (e.key !== KEY || view === 'form') return; load(); today = P.today(); S.books.forEach(b => P.sync(b, today)); keep(() => {}); });
+addEventListener('storage', e => { if (e.key !== KEY || view === 'form') return; load(); today = P.today(); S.books.forEach(syncB); keep(() => {}); });
 BK.onstatus = s => { const e = $('bk-st'); if (e) e.textContent = s; };
 
 load(); syncAll(); render();

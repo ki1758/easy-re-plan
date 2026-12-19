@@ -114,6 +114,15 @@ h2 small{font-weight:400;color:var(--sub);font-size:13px;margin-left:6px}
 .cday i{font-style:normal;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 .cday.has{background:color-mix(in srgb,var(--cc,var(--acc)) 14%,var(--card))}
 .cday.ok{background:var(--ok-soft)}.cday.ok i{color:var(--ok)}
+.cday.miss{background:var(--warn-soft)}.cday.miss i{color:var(--warn)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{margin:0;cursor:pointer}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:block;height:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+.seg span small{display:block;color:var(--sub);font-size:12.5px;font-weight:400;margin-top:2px}
+.seg input:checked+span{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--acc-soft)}
+.seg input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.seg input:disabled+span{cursor:default}
 .cday.now{outline:2px solid var(--ink);outline-offset:-2px}
 /* 표 */
 .scroll{overflow-x:auto}
@@ -150,7 +159,7 @@ input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px;border
 .days input:focus-visible+span,.colors input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
 .dsum{margin:8px 0 0;font-size:13.5px;color:var(--sub)}.dsum b{color:var(--acc)}.dsum b.no{color:var(--warn)}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.colors{display:flex;gap:8px}
+.colors{display:flex;gap:6px;flex-wrap:wrap}
 .colors span{display:block;width:30px;height:30px;border-radius:50%;background:var(--cc);cursor:pointer;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
 .colors input:checked+span{box-shadow:0 0 0 2px var(--ink)}
 .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -217,8 +226,8 @@ details.set h4{margin:14px 0 4px;font-size:14px}
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=2"></script>
-<script src="backup.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="plan.js?v=4"></script>
+<script src="backup.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
