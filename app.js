@@ -178,7 +178,7 @@ function vToday() {
     ? `<div class="card empty"><b>오늘은 일정이 없어요</b>${isOff(today) ? '쉬는 날로 정한 날이에요.' : '쉬는 날이에요.'} 이번 주 일정은 <button class="nm" data-v="plan" style="font-weight:500;color:var(--acc)">계획</button>에서 볼 수 있어요.</div>`
     : `<div class="card empty"><b>첫 목표를 만들어 보세요</b>책 한 권, 강의 30강, 보고서 5개처럼 분량과 마감을 넣으면<br>하루 몫으로 나눠 드려요. 오늘 못 끝낸 일은 알아서 다음 작업일로 넘겨요.<div class="btns center"><button class="btn" id="add">+ 새 목표</button></div></div>`;
   else if (done === list.length) note = `<p class="small" style="text-align:center;margin-top:14px">오늘 몫을 모두 끝냈어요. 잘못 눌렀으면 다시 눌러 취소할 수 있어요(오늘 안에만).</p>`;
-  return backCard() + `<div class="day-hd"><div><h1>${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일</h1><div class="clock" id="clock">${clock()}</div></div>${ring}</div>`
+  return backCard() + `<div class="day-hd"><div><h1>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일</h1><div class="clock" id="clock">${clock()}</div></div>${ring}</div>`
     + (storeOk ? '' : `<p class="alert">이 브라우저는 기록을 저장할 수 없어요. 개인정보 보호 모드를 끄거나 다른 브라우저로 열어 주세요.</p>`)
     + warnBox() + rows + note + backupNag();
 }
