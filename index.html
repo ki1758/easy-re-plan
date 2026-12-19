@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="이지리플랜">
 <meta name="format-detection" content="telephone=no">
-<title>이지리플랜 · Easy Re-Plan</title>
-<meta name="description" content="목표 분량을 마감까지 하루 몫으로 나누고, 밀린 분량은 자동으로 다시 짜 주는 개인 일정 관리">
+<title>이지리플랜 - 밀린 일정 재배치</title>
+<meta name="description" content="이지리플랜 - 밀린 일정 재배치. 오늘 못 끝낸 일은 알아서 다음 작업일로 넘겨 주는 가벼운 일정 관리">
 <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,6 +31,7 @@ button{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .hd{max-width:860px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px}
 .logo{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;letter-spacing:-.3px}
+.subt{font-size:12.5px;font-weight:500;color:var(--sub);letter-spacing:0;padding-left:8px;border-left:1px solid var(--line);margin-left:2px}
 .logo i{width:26px;height:26px;border-radius:7px;background:var(--acc);display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px}
 nav{display:flex;gap:2px;margin-left:auto}
 nav button{border:0;background:none;padding:8px 14px;border-radius:8px;cursor:pointer;color:var(--sub);font-weight:500;min-height:40px}
@@ -60,7 +61,7 @@ h2 small{font-weight:400;color:var(--sub);font-size:13px;margin-left:6px}
 .chk svg{width:22px;height:22px;stroke:var(--faint);stroke-width:3;fill:none;opacity:.5}
 .chk.on{background:var(--ok);border-color:var(--ok)}
 .chk.on svg{stroke:#fff;opacity:1}
-.empty{text-align:center;padding:48px 16px;color:var(--sub)}
+.empty{word-break:keep-all;text-align:center;padding:48px 16px;color:var(--sub)}
 .empty b{display:block;font-size:18px;color:var(--ink);margin-bottom:4px}
 .alert{display:block;width:100%;text-align:left;background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn);border-radius:10px;padding:10px 14px;margin:0 0 10px;cursor:pointer;font-size:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:9px;padding:0 16px;min-height:42px;cursor:pointer;font-weight:500;white-space:nowrap}
@@ -180,6 +181,7 @@ details.set h4{margin:14px 0 4px;font-size:14px}
   nav button:hover{background:none}
   #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
   .day-hd h1{font-size:22px}
+  .logo{font-size:17px}.subt{font-size:11.5px}
   .task{padding:12px 12px;gap:10px}
   .stats b{font-size:18px}
   .days{gap:4px}.days span{width:38px;height:38px}
@@ -191,7 +193,7 @@ details.set h4{margin:14px 0 4px;font-size:14px}
 </head>
 <body>
 <header><div class="hd">
-  <button class="logo" id="logo" type="button" aria-label="오늘로"><i aria-hidden="true">↻</i><span id="appname">이지리플랜</span></button>
+  <button class="logo" id="logo" type="button" aria-label="오늘로"><i aria-hidden="true">↻</i><span id="appname">이지리플랜</span><small class="subt">밀린 일정 재배치</small></button>
   <nav aria-label="메뉴">
     <button id="t-today" data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>오늘</button>
     <button id="t-week" data-v="week"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>이번 주</button>
@@ -215,8 +217,8 @@ details.set h4{margin:14px 0 4px;font-size:14px}
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=1"></script>
-<script src="backup.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="plan.js?v=2"></script>
+<script src="backup.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
