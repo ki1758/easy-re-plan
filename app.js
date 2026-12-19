@@ -340,6 +340,10 @@ function vForm() {
       <div><label for="f-start">시작일</label><input id="f-start" type="date" value="${esc(f.start)}" ${b ? 'disabled' : ''}></div>
       <div><label for="f-end">마감일</label><input id="f-end" type="date" value="${esc(f.end)}"></div>
     </div>
+    <label for="f-n">기간으로 정하기</label>
+    <div class="two"><input id="f-n" type="number" inputmode="numeric" min="1" placeholder="숫자 (예: 30)">
+      <select id="f-u" aria-label="기간 단위"><option value="d">일</option><option value="w">주</option><option value="m">개월</option></select></div>
+    <p class="small" id="f-nsum" style="margin:6px 0 0">숫자와 단위를 넣으면 시작일부터 계산해 마감일을 채워요.</p>
     <div class="quick" role="group" aria-label="기간 빠른 선택">${[[1, 'w', '1주'], [2, 'w', '2주'], [1, 'm', '1개월'], [2, 'm', '2개월'], [3, 'm', '3개월'], [6, 'm', '6개월']].map(([n, u, t]) => `<button type="button" class="btn ghost sm" data-q="${n}${u}">${t}</button>`).join('')}</div>
     <label id="f-dlab">작업 요일</label>
     <div class="days">${WEEK.map(i => `<label><input type="checkbox" id="f-d${i}" ${f.days.includes(i) ? 'checked' : ''}><span>${DOW[i]}</span></label>`).join('')}</div>
@@ -445,6 +449,11 @@ function render() {
     $('form').addEventListener('submit', submit);
     $('form').addEventListener('input', preview);
     $('form').addEventListener('change', preview);
+    // 기간(숫자 + 일/주/개월) → 마감일. 시작일을 바꿔도 다시 계산
+    const byN = () => { const n = parseInt($('f-n').value); if (!(n > 0)) return; const s = $('f-start').value || today;
+      $('f-end').value = P.endOf(s, n, $('f-u').value); $('f-nsum').textContent = `${dlabel(s)}부터 ${n}${{ d: '일', w: '주', m: '개월' }[$('f-u').value]} → 마감 ${dlabel($('f-end').value)}`; preview(); };
+    $('f-n').addEventListener('input', byN); $('f-u').addEventListener('change', byN); $('f-start').addEventListener('change', byN);
+    $('f-end').addEventListener('input', () => { $('f-n').value = ''; $('f-nsum').textContent = '마감일을 직접 정했어요.'; });
     preview();
   }
   done();
@@ -545,7 +554,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
   const d = t.dataset;
-  if (d.q && view === 'form') { const n = parseInt(d.q), u = d.q.slice(-1); $('f-end').value = P.endOf($('f-start').value || today, n, u); preview(); return; }
+  if (d.q && view === 'form') { $('f-n').value = parseInt(d.q); $('f-u').value = d.q.slice(-1); $('f-n').dispatchEvent(new Event('input')); return; }
   if (d.dset !== undefined && view === 'form') { [0, 1, 2, 3, 4, 5, 6].forEach(i => $('f-d' + i).checked = d.dset.includes(String(i))); preview(); return; }
   if (d.back) { const id = editId; editId = null; if (id) { bookId = id; go('book'); } else go(S.books.length ? 'goals' : 'today'); return; }
   fresh();
