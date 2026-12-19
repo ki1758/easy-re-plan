@@ -317,12 +317,12 @@ function vForm() {
     <label>종류</label>
     <div class="seg" role="radiogroup" aria-label="목표 종류">
       <label><input type="radio" name="f-kind" value="plan" ${isH(f) ? '' : 'checked'} ${b ? 'disabled' : ''}><span><b>분량형</b><small>책 300쪽, 강의 30강처럼 나눠서 하기. 못 하면 다음 날로 밀림</small></span></label>
-      <label><input type="radio" name="f-kind" value="habit" ${isH(f) ? 'checked' : ''} ${b ? 'disabled' : ''}><span><b>습관형</b><small>3천 보 걷기처럼 그날 했는지만. 밀리지 않음</small></span></label>
+      <label><input type="radio" name="f-kind" value="habit" ${isH(f) ? 'checked' : ''} ${b ? 'disabled' : ''}><span><b>습관형</b><small>새벽 기상·계단 오르기처럼 그날 했는지만. 밀리지 않음</small></span></label>
     </div>
     <label for="f-name">목표 이름</label><input id="f-name" value="${esc(f.name)}" placeholder="예: 정보처리기사 필기, 클린 코드 읽기, 분기 보고서">
     <div class="two"><div><label for="f-tag">분류 (선택)</label><input id="f-tag" value="${esc(f.tag || '')}" placeholder="업무 · 자격증 · 독서" maxlength="12"></div>
       <div><label>색</label><div class="colors">${Array.from({ length: COLORS }, (_, i) => `<label><input type="radio" name="f-color" value="${i}" ${((f.color | 0) % COLORS) === i ? 'checked' : ''} aria-label="색 ${i + 1}"><span style="--cc:var(--c${i})"></span></label>`).join('')}</div></div></div>
-    <div id="f-hwrap"><label for="f-goal">하루 목표 (선택)</label><input id="f-goal" value="${esc(f.goal || '')}" placeholder="예: 3천 보, 물 2L, 30분" maxlength="20"></div>
+    <div id="f-hwrap"><label for="f-goal">하루 목표 (선택)</label><input id="f-goal" value="${esc(f.goal || '')}" placeholder="예: 6시 전 기상, 10층, 물 2L" maxlength="20"></div>
     <div id="f-pwrap">
     <label for="f-unit">분량 단위</label>
     <select id="f-unit"><option value="page">쪽 (책·교재)</option><option value="unit">장 + 쪽 (장별로 나뉜 책)</option><option value="count">개수 (강의·문제·건·회 등)</option></select>
@@ -393,6 +393,7 @@ function preview() {
   const hab = f.kind === 'habit';
   $('f-hwrap').style.display = hab ? '' : 'none'; $('f-pwrap').style.display = hab ? 'none' : ''; $('f-fwrap').style.display = hab ? 'none' : '';
   $('f-dlab').textContent = hab ? '하는 요일' : '작업 요일';
+  $('f-name').placeholder = hab ? '예: 새벽에 일어나기, 계단 오르기, 물 마시기' : '예: 정보처리기사 필기, 클린 코드 읽기, 분기 보고서';
   if (hab) {
     const d = WEEK.filter(i => $('f-d' + i).checked);
     $('f-dsum').innerHTML = d.length ? `하는 요일: <b>${daysText(d)}</b> (주 ${d.length}일)` : '<b class="no">요일을 하나 이상 골라 주세요</b>';
