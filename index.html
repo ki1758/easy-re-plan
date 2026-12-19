@@ -226,7 +226,18 @@ details.more summary .small{color:var(--sub);font-weight:400;font-size:13px;marg
   #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
   .gear{margin-left:auto}
   .wts select{width:44px;padding:0 2px}
-  .day-hd h1{font-size:22px}
+  .day-hd{flex-wrap:nowrap;align-items:center;gap:10px;margin:18px 0 12px}
+  .day-hd h1{font-size:clamp(17px,5.2vw,22px);letter-spacing:-.6px;word-break:keep-all}
+  .day-hd .clock{font-size:13px}
+  .ring{flex:none;gap:8px;padding:8px 10px}
+  .ring svg{width:30px;height:30px}
+  .ring b{font-size:16px}.ring span{font-size:11.5px}
+  .mini{width:36px;height:36px}.mini svg{width:17px;height:17px}
+  button.link{padding:8px 4px;margin:-8px 0}
+  .adj{padding:4px 8px}.adj td,.adj th{padding:8px 3px;font-size:13px}.adj td .small{display:block;font-size:11.5px}
+  .back-card{padding:12px 14px}
+  .stats span{font-size:12px}
+  .quick{gap:6px}
   .logo{font-size:17px}.subt{font-size:11.5px}
   .task{padding:12px 12px;gap:10px}
   .stats b{font-size:18px}
@@ -264,8 +275,8 @@ details.more summary .small{color:var(--sub);font-weight:400;font-size:13px;marg
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=10"></script>
-<script src="backup.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="plan.js?v=11"></script>
+<script src="backup.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
