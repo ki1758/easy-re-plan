@@ -226,7 +226,7 @@
     });
     if (skip.length) b.chunks.push(mkChunk(skip.sort((x, y) => x - y), today));
     b.chunks = b.chunks.filter(c => c.n || (c.done && c === curChunk));
-    b.cur = curChunk && b.chunks.includes(curChunk) ? { date: today, ci: b.chunks.indexOf(curChunk) } : null;
+    b.cur = curChunk && b.chunks.includes(curChunk) ? Object.assign({ date: today, ci: b.chunks.indexOf(curChunk) }, curChunk.n ? {} : { zero: true }) : null;
     b.done = P.remaining(b) ? null : (b.done || today);
     return P.replan(b, today);
   };

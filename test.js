@@ -264,4 +264,12 @@ t('마감 조정 미리보기·필요한 마감', () => {
   assert.strictEqual(P.needEnd(fresh, MON), '2026-12-27');
 });
 
+t('하루 몫이 0인 날에 계획을 고쳐도 오늘 완료로 보이지 않음', () => {
+  const D = '2026-12-21', f = { name: 't', unit: 'page', from: 1, to: 3, start: D, end: '2027-01-01', days: [1, 2, 3, 4, 5], fixed: false };
+  const b = P.make(f, D); b.off = []; P.sync(b, D);
+  assert.ok(b.cur.zero);
+  P.edit(b, Object.assign({}, f, { next: P.firstUndonePage(b) }), D); P.sync(b, D);
+  assert.ok(!b.cur || b.cur.zero);
+});
+
 console.log(n + ' tests passed');
