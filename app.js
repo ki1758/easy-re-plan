@@ -44,6 +44,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; }
   BK.schedule(S);
   if (typeof notiLater === 'function') notiLater();
+  if (typeof FB !== 'undefined') FB.later();
 }
 function syncAll() { today = P.today(); S.books.forEach(syncB); whyAll(); P.archive(S, today); hArchive(); save(); }
 function toast(t, act, fn) { const e = $('toast'); e.textContent = t; e.style.display = 'flex';
@@ -111,12 +112,14 @@ const hMode = b => b.freq ? `주 ${b.freq}회` : daysText(b.days);
 const skips = b => (b.skip || []).filter(d => d >= today);
 const offOf = b => offs().concat(skips(b));
 const syncB = b => { if (!isH(b)) { b.skip = skips(b); b.off = offOf(b); P.sync(b, today); } };
-// 기간이 끝난 습관은 다음 날 기록으로 옮김
+// 습관을 다 채웠거나(남은 횟수 0) 기간이 끝나면 완료 목록으로 옮김
+const hOver = b => { if (today > b.end) return true; const st = hStat(b); return st.total > 0 && st.left === 0; };
+const hRecord = b => { const s = hStat(b);
+  return { id: b.id, kind: 'habit', freq: b.freq || 0, name: b.name, tag: b.tag || '', goal: b.goal || '', start: b.start, done: today > b.end ? b.end : today, planDays: s.total, doneDays: s.done, studyDays: s.done, rate: s.total ? Math.round(s.done / s.total * 100) : 0 }; };
 function hArchive() {
   S.books = S.books.filter(b => {
-    if (!isH(b) || today <= b.end) return true;
-    const s = hStat(b);
-    S.records.push({ id: b.id, kind: 'habit', freq: b.freq || 0, name: b.name, tag: b.tag || '', goal: b.goal || '', start: b.start, done: b.end, planDays: s.total, doneDays: s.done, studyDays: s.done, rate: s.total ? Math.round(s.done / s.total * 100) : 0 });
+    if (!isH(b) || !hOver(b)) return true;
+    S.records.push(hRecord(b));
     return false;
   });
 }
@@ -162,7 +165,7 @@ function grouped(items) {
     if (!m3.has(c)) m3.set(c, []); m3.get(c).push(it.html); });
   const keys = m => [...m.keys()].sort((x, y) => (x === '') - (y === '') || x.localeCompare(y));
   const cnt = m => m instanceof Map ? [...m.values()].reduce((s, v) => s + cnt(v), 0) : m.length;
-  const fd = S.fold || {}, any = Object.keys(fd).some(k => fd[k]);
+  const fd = S.fold || {}, any = Object.keys(fd).some(k => fd[k] && k.startsWith('a:'));
   const head = (tag, cls, key, label, n) => `<${tag} class="${cls}"><button class="fold" data-fold="${esc(key)}" aria-expanded="${!fd[key]}"><span class="car">${fd[key] ? '▸' : '▾'}</span>${label} <small>${n}</small></button></${tag}>`;
   return `<p class="foldall"><button class="link" data-foldall="${any ? 0 : 1}">${any ? '모두 펼치기' : '모두 접기'}</button></p>` + keys(tree).map(a => { const m2 = tree.get(a), k1 = 'a:' + a;
     return `<section class="grp">${head('h3', 'g1', k1, a ? esc(a) : '분류 없음', cnt(m2))}${fd[k1] ? '' : keys(m2).map(b => { const m3 = m2.get(b), k2 = k1 + '|' + b;
@@ -208,7 +211,7 @@ function nagNote() {
   const last = S.lastExport, days = last ? P.diff(last, today) : null;
   if (last && days < 14) return null;
   return { k: 'nag', t: last ? `마지막 백업이 ${days}일 전이에요` : '아직 백업한 적이 없어요',
-    s: '기록은 이 브라우저에만 있어요. 백업 파일을 내려받아 두면 기기를 바꿔도 이어갈 수 있어요.',
+    s: '기록은 이 휴대폰 안에만 있어요. 백업 파일을 구글 드라이브나 카톡 나에게로 보내 두면 휴대폰을 바꿔도 이어갈 수 있어요.',
     btns: `<button class="btn sm" data-v="set">백업하러 가기</button><button class="btn ghost sm" data-nag="1">오늘은 그만 보기</button>` };
 }
 function notices(withBack) {
@@ -259,7 +262,7 @@ function vToday() {
   const isDone = b => isH(b) ? !!(b.log || {})[today] : !!P.curChunk(b, today).done;
   // 남은 것 먼저, 그다음 경고 있는 것, 마감 가까운 것 순
   const key = b => [isDone(b) ? 1 : 0, !isH(b) && P.warn(b, today) ? 0 : 1, isH(b) ? b.end : (P.projectedEnd(b, today) || b.end)];
-  const list = plans().filter(b => P.curChunk(b, today) && !b.cur.zero).concat(hs)
+  const list = plans().filter(b => { const c = P.curChunk(b, today); return c && c.n && !b.cur.zero; }).concat(hs)
     .sort((x, y) => { const p = key(x), q = key(y); return p[0] - q[0] || p[1] - q[1] || p[2].localeCompare(q[2]); });
   const done = list.filter(isDone).length;
   const d = P.parse(today);
@@ -293,14 +296,19 @@ function vToday() {
 }
 
 // ---------- 이번 주 ----------
+// 접어 두는 칸: 기본은 접힘, 한 번 펼치면 기억
+const isOpen = k => !!(S.fold || {})[k];
+const foldH = (k, title, sub) => `<h2 class="foldh"><button class="fbtn" data-fold="${k}" aria-expanded="${isOpen(k)}"><i aria-hidden="true">${isOpen(k) ? '▾' : '▸'}</i>${title}</button>${sub ? ` <small>${sub}</small>` : ''}</h2>`;
+const offBtn = d => d < today ? '' : `<button class="link offb${isOff(d) ? ' on' : ''}" data-offd="${d}">${isOff(d) ? '해제' : '쉬는 날'}</button>`;
+const schedHint = () => `<p class="small hint1">미리 끝낸 일정도 완료로 선택할 수 있어요.</p><p class="hint2"><b>쉬는 날을 선택할 수 있어요.</b> 줄 끝의 ‘쉬는 날’을 누르면 그날 몫이 다른 작업일로 옮겨져요.</p>`;
 function vWeek() {
   const days = Array.from({ length: 7 }, (_, i) => P.add(today, i));
   const by = {}; days.forEach(d => by[d] = []);
   S.books.forEach(b => {
     if (isH(b)) return;
-    P.schedule(b, today).forEach(x => { if (by[x.date]) by[x.date].push({ b, x }); });
-    // 오늘 미리 끝낸 다른 날 몫도 오늘 칸에 보여줌
-    b.chunks.forEach((c, ci) => { if (c.n && c.done === today && !(b.cur && b.cur.date === today && b.cur.ci === ci)) by[today].push({ b, x: { ci, r: c.r, done: today, early: c.plan } }); });
+    P.schedule(b, today).forEach(x => { if (by[x.date]) by[x.date].push({ b, ci: x.ci, r: x.r, done: x.done, plan: x.date }); });
+    // 오늘 미리 끝낸 다른 날 몫은 원래 날짜 줄에 그대로 둠 (위로 옮기지 않음)
+    b.chunks.forEach((c, ci) => { if (c.n && c.done === today && !(b.cur && b.cur.date === today && b.cur.ci === ci)) { const at = by[c.plan] ? c.plan : today; by[at].push({ b, ci, r: c.r, done: today, plan: c.plan || today }); } });
   });
   const total = days.reduce((s, d) => s + by[d].length, 0);
   const evd = {}; days.forEach(d => evd[d] = S.events.filter(e => evOn(e, d)));
@@ -314,20 +322,26 @@ function vWeek() {
     else mid = `<span class="hdays">${days.map(d => { const due = hDue(b, d); return `<i class="${log[d] ? 'on' : due ? 'due' : ''}${d === today ? ' td' : ''}" title="${mdw(d)}${due ? '' : ' · 쉬는 날'}">${DOW[P.dow(d)]}</i>`; }).join('')}</span>`;
     return `<div class="hw" style="${cc(b)}"><span class="t"><span class="dot"></span>${nameBtn(b)}<small>${esc(b.goal || hMode(b))}</small></span><span class="hr">${mid}${dueT || onT ? `<button class="mini${onT ? ' on' : ''}" data-hb="${esc(b.id)}" aria-label="${esc(b.name)} 오늘 ${onT ? '했음 취소' : '했어요'}">${CHECK}</button>` : '<span class="mini ph"></span>'}</span></div>`;
   }).join('')}</div>` : '';
-  return `<h2>이번 주 <small>${mdw(days[0])} ~ ${mdw(days[6])} · 일정 ${total}개${hb.length ? ` · 습관 ${hb.length}개` : ''}</small></h2>
-  <p class="small" style="margin-top:-4px">앞으로 할 몫도 미리 끝낼 수 있어요. 야근·출장·휴가가 있으면 그날을 <b>쉬는 날</b>로 정하세요. 그날 몫은 다른 작업일로 옮겨져요.</p>
-  ${habitCard}<div class="week">${days.map(d => {
-    const it = by[d], isT = d === today;
-    const dn = it.filter(o => o.x.done).length;
-    const off = isOff(d);
-    return `<div class="card wd${isT ? ' now' : ''}${off ? ' off' : ''}"><h3><b>${isT ? '오늘 · ' : ''}${mdw(d)}${off ? ' · 쉬는 날' : ''}</b><span class="wsum">${it.length ? `${dn}/${it.length}` : ''}<button class="link" data-offd="${d}">${off ? '쉬는 날 해제' : '쉬는 날로'}</button></span></h3>
-      ${evd[d].map(e => `<div class="wi ev" style="${evColor(e)}">${EVI}<span class="t">${esc(e.name)}<small>${evEnd(e) > e.date ? `${P.diff(e.date, d) + 1}/${P.diff(e.date, evEnd(e)) + 1}일째` : e.time || '종일'}${book(e.link) ? ' · ' + esc(book(e.link).name) : ''}</small></span><button class="link" data-eedit="${esc(e.id)}">수정</button></div>`).join('')}
-      ${it.length ? it.map(({ b, x }) => {
-        const can = !x.done || x.done === today;
-        return `<div class="wi${x.done ? ' done' : ''}" style="${cc(b)}"><span class="dot"></span><span class="t">${esc(b.name)}<small>${esc(P.labelR(b, x.r))}${x.early && x.early !== today ? ' · 미리 끝냄' : ''}</small></span>
-        <button class="mini${x.done ? ' on' : ''}${can ? '' : ' lock'}" ${can ? `data-wk="${esc(b.id)}|${x.ci}"` : 'disabled'} aria-label="${esc(b.name)} ${esc(P.labelR(b, x.r))} ${x.done ? '완료 취소' : isT ? '완료' : '미리 완료'}">${CHECK}</button></div>`;
-      }).join('') : evd[d].length ? '' : `<div class="wi"><span class="none">${off ? '쉬는 날이라 일정이 없어요' : '일정 없음'}</span></div>`}</div>`;
-  }).join('')}</div>`;
+  const sub = `${mdw(days[0])} ~ ${mdw(days[6])} · 일정 ${total}개${hb.length ? ` · 습관 ${hb.length}개` : ''}`;
+  if (!isOpen('o:week')) return foldH('o:week', '이번 주 일정', sub);
+  const rows = days.map(d => {
+    const it = by[d].sort((x, y) => (x.done ? 0 : 1) - (y.done ? 0 : 1)), off = isOff(d), isT = d === today;
+    const dl = `${mdw(d)}${isT ? ' 오늘' : ''}`;
+    const out = [];
+    evd[d].forEach(e => out.push(`<tr class="ev${isT ? ' today' : ''}${e.done ? ' past' : ''}" style="${evColor(e)}"><td><button class="mini${e.done ? ' on' : ''}" data-evdone="${esc(e.id)}" aria-label="${esc(e.name)} ${e.done ? '확인 취소' : '확인'}">${CHECK}</button></td><td>${dl}</td><td><button class="nm" data-eedit="${esc(e.id)}">${EVI} ${esc(e.name)}</button><small class="wsm">${evEnd(e) > e.date ? `${P.diff(e.date, d) + 1}/${P.diff(e.date, evEnd(e)) + 1}일째` : e.time || '종일'}</small></td><td></td></tr>`));
+    it.forEach(o => {
+      const lab = esc(P.labelR(o.b, o.r)), nm = `<span class="dot" style="${cc(o.b)}"></span>${esc(o.b.name)}`;
+      if (o.done) out.push(`<tr class="${isT ? 'today' : ''} past"><td><button class="mini on" data-wk="${esc(o.b.id)}|${o.ci}" aria-label="${esc(o.b.name)} ${lab} 완료 취소">${CHECK}</button></td><td><s class="was">${mdw(o.plan)}</s> <span class="okd">${mdw(o.done)} ${o.plan > o.done ? '미리 완료' : '완료'}</span></td><td>${nm}<small class="wsm"><s class="was">${lab}</s></small></td><td></td></tr>`);
+      else out.push(`<tr class="${isT ? 'today' : ''}"><td><button class="mini" data-wk="${esc(o.b.id)}|${o.ci}" aria-label="${esc(o.b.name)} ${lab} ${isT ? '완료' : '미리 완료'}">${CHECK}</button></td><td>${dl}</td><td>${nm}<small class="wsm">${lab}</small></td><td></td></tr>`);
+    });
+    if (!out.length) out.push(`<tr class="${isT ? 'today' : ''} ${off ? 'offr' : 'empty'}"><td></td><td>${dl}</td><td class="none">${off ? '쉬는 날' : '일정 없음'}</td><td></td></tr>`);
+    // 쉬는 날 버튼은 그날 첫 줄에
+    out[0] = out[0].replace(/<td><\/td><\/tr>$/, `<td>${offBtn(d)}</td></tr>`);
+    if (off && out.length && !/offr/.test(out[0])) out[0] = out[0].replace('<tr class="', '<tr class="offr ');
+    return out.join('');
+  }).join('');
+  return foldH('o:week', '이번 주 일정', sub) + schedHint() + habitCard
+    + `<div class="card scroll"><table class="sched"><thead><tr><th>완료</th><th>날짜</th><th>할 일</th><th>쉬는 날</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 // ---------- 계획 ----------
@@ -369,12 +383,6 @@ function vGoals() {
 `;
 }
 
-// 쉬는 날 목록을 연속 구간으로 묶음
-function offRanges() {
-  const r = [];
-  offs().slice().sort().forEach(d => { const l = r[r.length - 1]; if (l && P.add(l[1], 1) === d) l[1] = d; else r.push([d, d]); });
-  return r;
-}
 function catCard() {
   const opts = [0, 1, 2].flatMap(i => grpVals(i).map(v => ({ i, v })));
   if (!opts.length) return '';
@@ -386,22 +394,17 @@ function catCard() {
     <div class="btns"><button class="btn sm" id="c-go">바꾸기</button></div></div>`;
 }
 function vSet() {
-  const rg = offRanges().filter(([, z]) => z >= today);
   return `<h2>설정</h2>
-  <div class="card box">
-    <h3 class="sh">쉬는 날 · 휴가</h3>
-    <p class="small">야근·출장·휴가처럼 못 하는 날을 정하면, 분량형은 그날 몫을 다른 작업일로 옮겨요('마감 지키기'면 남은 날에 다시 나눔). 습관형은 그날을 세지 않아요. 하루씩은 <button class="nm link2" data-v="plan">계획</button>의 이번 주 일정에서도 정할 수 있어요.</p>
-    <div class="two"><div><label for="o-from">시작</label><input id="o-from" type="date" value="${today}"></div><div><label for="o-to">끝</label><input id="o-to" type="date" value="${today}"></div></div>
-    <div class="btns"><button class="btn sm" id="o-add">쉬는 날 추가</button></div>
-    ${rg.length ? `<ul class="offl">${rg.map(([x, z]) => `<li><span>${x === z ? dlabel(x) : `${dlabel(x)} ~ ${dlabel(z)} (${P.diff(x, z) + 1}일)`}</span><button class="btn ghost sm" data-offdel="${x}|${z}">삭제</button></li>`).join('')}</ul>` : '<p class="small">앞으로 정해 둔 쉬는 날이 없어요.</p>'}
-  </div>
-  <div class="card box">
-    <h3 class="sh">파일로 백업</h3>
-    <p class="small">기록은 이 브라우저에만 저장돼요. 기기를 바꾸거나 브라우저 기록을 지우기 전에 파일로 내보내 두세요.</p>
-    <p class="small">마지막으로 내보낸 날: <b>${S.lastExport ? dlabel(S.lastExport) + ` (${P.diff(S.lastExport, today)}일 전)` : '없음'}</b></p>
-    <div class="btns"><button class="btn sm" id="exp">백업 파일 내보내기</button><button class="btn ghost sm" id="impb">백업 파일 불러오기</button></div>
-  </div>
   ${notiCard()}
+  <div class="card box">
+    <h3 class="sh">백업 <span class="badge free">무료</span></h3>
+    ${FB.ok() ? `<p class="small"><b>자동 백업</b> · 바뀔 때마다 이 휴대폰 안에 하루 1개씩 저장해요(최근 7일). 휴대폰의 구글 백업이 켜져 있으면 앱을 다시 깔 때 같이 돌아와요.</p>
+    <p class="small" id="fb-st">${esc(FB.text())}</p>
+    ${FB.list.length ? `<div class="two fbrow"><select id="fb-pick" aria-label="되살릴 자동 백업">${FB.list.map(x => `<option value="${esc(x.name)}">${esc(FB.label(x))}</option>`).join('')}</select><button class="btn ghost sm" id="fb-load">이 백업으로 되살리기</button></div>` : ''}` : ''}
+    <p class="small" style="margin-top:12px"><b>백업 파일</b> · 휴대폰을 바꾸거나 앱을 지우기 전에 파일로 만들어 구글 드라이브·카톡 나에게 등으로 보내 두세요.</p>
+    <p class="small">마지막으로 만든 날: <b>${S.lastExport ? dlabel(S.lastExport) + ` (${P.diff(S.lastExport, today)}일 전)` : '없음'}</b></p>
+    <div class="btns"><button class="btn sm" id="exp">${FB.ok() ? '백업 파일 만들어 보내기' : '백업 파일 내려받기'}</button><button class="btn ghost sm" id="impb">백업 파일 불러오기</button></div>
+  </div>
   ${catCard()}
   <div class="card box">
     <h3 class="sh">GitHub 자동 백업 (선택)</h3>
@@ -480,15 +483,15 @@ function vBook() {
   for (let k = 0; k < all.length; k++) { if (!all[k].done && ++up > 14) { cut = k; break; } }
   const rest = all.slice(cut), restLast = rest.map(c => planAt[c.ci]).filter(Boolean).sort().pop();
   if (!schedAll) all = all.slice(0, cut);
-  const moreRow = rest.length ? `<tr class="more"><td colspan="3"><button class="link" data-sched="1">${schedAll ? '접기 ▲' : `나머지 ${rest.length}개 더 보기${restLast ? ` (${mdw(restLast)}까지)` : ''} ▼`}</button></td></tr>` : '';
-  const rows = (hidden ? `<tr class="past"><td></td><td colspan="2">앞에 끝낸 ${hidden}개는 줄였어요</td></tr>` : '') + all.map(c => {
+  const moreRow = rest.length ? `<tr class="more"><td colspan="4"><button class="link" data-sched="1">${schedAll ? '접기 ▲' : `나머지 ${rest.length}개 더 보기${restLast ? ` (${mdw(restLast)}까지)` : ''} ▼`}</button></td></tr>` : '';
+  const rows = (hidden ? `<tr class="past"><td></td><td colspan="3">앞에 끝낸 ${hidden}개는 줄였어요</td></tr>` : '') + all.map(c => {
     const lab = esc(P.labelR(b, c.r));
     if (c.done) {
       const can = c.done === today;
-      return `<tr class="${can ? 'today' : 'past'}"><td><button class="mini on${can ? '' : ' lock'}" ${can ? `data-untick="${c.ci}"` : 'disabled'} aria-label="${lab} 완료 취소">${CHECK}</button></td><td><s class="was">${mdw(c.plan || c.done)}</s> <span class="okd">${mdw(c.done)} ${c.plan && c.done < c.plan ? '미리 완료' : '완료'}</span></td><td><s class="was">${lab}</s></td></tr>`;
+      return `<tr class="${can ? 'today' : 'past'}"><td><button class="mini on${can ? '' : ' lock'}" ${can ? `data-untick="${c.ci}"` : 'disabled'} aria-label="${lab} 완료 취소">${CHECK}</button></td><td><s class="was">${mdw(c.plan || c.done)}</s> <span class="okd">${mdw(c.done)} ${c.plan && c.done < c.plan ? '미리 완료' : '완료'}</span></td><td><s class="was">${lab}</s></td><td></td></tr>`;
     }
     const d = planAt[c.ci];
-    return `<tr class="${d === today ? 'today' : ''}"><td><button class="mini" data-tick="${c.ci}" aria-label="${lab} 완료">${CHECK}</button></td><td>${d ? mdw(d) + (d === today ? ' 오늘' : '') : '-'}</td><td>${lab}</td></tr>`;
+    return `<tr class="${d === today ? 'today' : ''}"><td><button class="mini" data-tick="${c.ci}" aria-label="${lab} 완료">${CHECK}</button></td><td>${d ? mdw(d) + (d === today ? ' 오늘' : '') : '-'}</td><td>${lab}</td><td>${d ? offBtn(d) : ''}</td></tr>`;
   }).join('') + moreRow;
   const w = P.warn(b, today);
   return `<button class="back" data-v="prog">‹ 진도</button>
@@ -513,8 +516,8 @@ function vBook() {
     ${b.fixed && !b.done && P.remaining(b) ? adjBox(b) : ''}
     ${evSection(b)}
     <h2>달력</h2>${cal}
-    <h2>전체 일정 <small>${plan.length}일 남음 · 아무 칸이나 눌러 완료, 오늘 누른 것은 다시 눌러 취소</small></h2>
-    ${rows ? `<div class="card scroll"><table><thead><tr><th>완료</th><th>날짜</th><th>분량</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="small">남은 일정이 없어요.</p>'}`;
+    ${foldH('o:sched', '전체 일정', `${plan.length}일 남음`)}
+    ${isOpen('o:sched') ? schedHint() + (rows ? `<div class="card scroll"><table class="sched"><thead><tr><th>완료</th><th>날짜</th><th>분량</th><th>쉬는 날</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="small">남은 일정이 없어요.</p>') : ''}`;
 }
 
 function calBox(from, to, cell) {
@@ -545,29 +548,24 @@ function vHabit(b) {
     <div class="card box" style="${cc(b)}">
       <div class="bar" style="margin-top:0"><i style="width:${pct}%"></i></div>
       <dl class="kv">
-        <dt>종류</dt><dd>습관형 (밀리지 않음, 그날 했는지만)</dd>
+        <dt>종류</dt><dd>습관형</dd>
         ${b.goal ? `<dt>하루 목표</dt><dd>${esc(b.goal)}</dd>` : ''}
         <dt>방식</dt><dd>${b.freq ? `주 ${b.freq}회 (요일 자유)` : daysText(b.days)}</dd>
         <dt>기간</dt><dd>${dlabel(b.start)} ~ ${dlabel(b.end)}</dd>
         <dt>남은 횟수</dt><dd>${s.left}${U}${s.streak > 1 ? ` · ${s.streak}${s.unit} 연속 달성` : ''}</dd>
       </dl>
-      <p class="small" style="margin:10px 0 0">못 한 날이 있어도 괜찮아요. 최근 흐름과 달성률을 보세요.</p>
       <div class="btns">${hDue(b, today) ? `<button class="btn sm" data-hb="${esc(b.id)}">${log[today] ? '오늘 했음 취소' : '오늘 했어요'}</button>` : ''}<button class="btn ghost sm" data-edit="${esc(b.id)}">수정</button>
       ${delId === b.id ? `<button class="btn red sm" data-delok="${esc(b.id)}">정말 삭제</button><button class="btn ghost sm" data-delno="1">취소</button>` : `<button class="btn ghost sm" data-del="${esc(b.id)}">삭제</button>`}</div>
     </div>
     ${evSection(b)}
-    <h2>달력 <small>기간이 끝나면 다음 날 완료 목록으로 옮겨져요</small></h2>${cal}`;
+    <h2>달력 <small>남은 횟수를 다 채우거나 기간이 끝나면 완료 목록으로 옮겨져요</small></h2>${cal}`;
 }
 
 // ---------- 기록 ----------
 const rk = x => x.id + '|' + x.done + '|' + x.name;
-function vRec() {
-  const r = [...S.records].sort((a, z) => z.done.localeCompare(a.done));
-  if (!r.length) return '<h2>완료</h2><div class="card empty"><b>아직 끝낸 목표가 없어요</b>목표를 끝까지 마치면 여기에 쌓여요.</div>';
-  const pr = r.filter(x => x.kind !== 'habit'), onTime = pr.filter(x => x.realDays <= x.planDays).length;
-  return `<h2>완료</h2>
-  <div class="stats"><div class="card"><b>${r.length}개</b><span>끝낸 목표</span></div><div class="card"><b>${r.reduce((a, x) => a + x.studyDays, 0)}일</b><span>작업한 날</span></div><div class="card"><b>${pr.length ? Math.round(onTime / pr.length * 100) + '%' : '-'}</b><span>계획 안에 끝냄</span></div></div>
-  <div class="rec">${r.map(x => `<div class="card box"><span class="badge">${x.kind === 'habit' ? '습관' : '완료'}</span><h3>${esc(x.name)}${x.tag ? `<span class="tag" style="--cc:var(--c5)">${esc(x.tag)}</span>` : ''}</h3>
+const ek = e => 'ev|' + e.id;
+function recCard(x) {
+  return `<div class="card box"><span class="badge">${x.kind === 'habit' ? '습관' : '완료'}</span><h3>${esc(x.name)}${x.tag ? `<span class="tag" style="--cc:var(--c5)">${esc(x.tag)}</span>` : ''}</h3>
     <dl class="kv">${x.kind === 'habit' ? `
       <dt>기간</dt><dd>${mdw(x.start)} ~ ${dlabel(x.done)}</dd>
       <dt>한 ${x.freq ? '횟수' : '날'}</dt><dd>${x.doneDays}/${x.planDays}${x.freq ? '회' : '일'} (${x.rate}%)</dd>${x.goal ? `<dt>하루 목표</dt><dd>${esc(x.goal)}</dd>` : ''}
@@ -576,7 +574,26 @@ function vRec() {
       <dt>계획 / 실제</dt><dd>${x.planDays}일 / ${x.realDays}일${x.realDays > x.planDays ? ` <span class="late">+${x.realDays - x.planDays}</span>` : x.realDays < x.planDays ? ` <span class="fast">-${x.planDays - x.realDays}</span>` : ''}</dd>
       <dt>작업한 날</dt><dd>${x.studyDays}일</dd>
       <dt>분량</dt><dd>${x.amount}${esc(unitName(x))}</dd>`}
-    </dl><label class="rsel"><input type="checkbox" data-rsel="${esc(rk(x))}"${recSel.has(rk(x)) ? ' checked' : ''}> 선택</label></div>`).join('')}</div>
+    </dl><label class="rsel"><input type="checkbox" data-rsel="${esc(rk(x))}"${recSel.has(rk(x)) ? ' checked' : ''}> 선택</label></div>`;
+}
+function evRecCard(e) {
+  const g = book(e.link);
+  return `<div class="card box" style="${evColor(e)}"><span class="badge">일정</span><h3>${esc(e.name)}${e.tag ? `<span class="tag" style="--cc:var(--c5)">${esc(e.tag)}</span>` : ''}</h3>
+    <dl class="kv"><dt>날짜</dt><dd>${evWhen(e)}</dd>${g ? `<dt>목표</dt><dd>${esc(g.name)}</dd>` : ''}${e.memo ? `<dt>메모</dt><dd>${esc(e.memo)}</dd>` : ''}</dl>
+    <div class="btns" style="margin-top:6px"><button class="btn ghost sm" data-evdone="${esc(e.id)}">완료 취소</button></div>
+    <label class="rsel"><input type="checkbox" data-rsel="${esc(ek(e))}"${recSel.has(ek(e)) ? ' checked' : ''}> 선택</label></div>`;
+}
+function vRec() {
+  const r = [...S.records].sort((a, z) => z.done.localeCompare(a.done));
+  const ev = S.events.filter(e => e.done).sort((a, z) => evEnd(z).localeCompare(evEnd(a)));
+  if (!r.length && !ev.length) return '<h2>완료</h2><div class="card empty"><b>아직 끝낸 목표가 없어요</b>목표를 끝까지 마치거나 습관 기간을 채우면, 확인한 개별 일정과 함께 여기에 쌓여요.</div>';
+  const pr = r.filter(x => x.kind !== 'habit'), hr = r.filter(x => x.kind === 'habit'), onTime = pr.filter(x => x.realDays <= x.planDays).length;
+  const grp = (k, title, n, body) => `<section class="recg">${foldH(k, title, `${n}개`)}${isOpen(k) ? (n ? `<div class="rec">${body}</div>` : '<p class="small">아직 없어요.</p>') : ''}</section>`;
+  return `<h2>완료</h2>
+  <div class="stats"><div class="card"><b>${r.length}개</b><span>끝낸 목표</span></div><div class="card"><b>${r.reduce((a, x) => a + x.studyDays, 0)}일</b><span>작업한 날</span></div><div class="card"><b>${pr.length ? Math.round(onTime / pr.length * 100) + '%' : '-'}</b><span>계획 안에 끝냄</span></div></div>
+  ${grp('o:rp', '분량형', pr.length, pr.map(recCard).join(''))}
+  ${grp('o:rh', '습관형', hr.length, hr.map(recCard).join(''))}
+  ${grp('o:re', '개별 일정', ev.length, ev.map(evRecCard).join(''))}
   ${recSel.size ? `<div class="card delbar"><span>${recSel.size}개 선택${recAsk ? ' · 지우면 되돌릴 수 없어요' : ''}</span><span class="btns" style="margin:0">${recAsk
     ? `<button class="btn red sm" data-recdelok="1">정말 삭제</button><button class="btn ghost sm" data-recclear="1">취소</button>`
     : `<button class="btn red sm" data-recdel="1">선택 삭제</button><button class="btn ghost sm" data-recclear="1">선택 해제</button>`}</span></div>` : ''}`;
@@ -653,12 +670,12 @@ function vForm() {
       <input id="f-cap" type="number" inputmode="numeric" min="1" value="${esc(f.cap || '')}" placeholder="비우면 제한 없음 · 예: 30">
       <p class="small" style="margin:6px 0 0">밀려도 하루에 이보다 많이 배정하지 않아요. 넘치는 분량은 다음 작업일로 가요.</p>
     </div>
-    <div id="f-fwrap"><label>밀렸을 때</label>
+    <div id="f-fwrap">
     <div class="seg" role="radiogroup" aria-label="밀렸을 때">
       <label><input type="radio" name="f-fx" value="0" ${f.fixed ? '' : 'checked'}><span><b>밀리면 마감 연장</b><small>하루 몫은 그대로, 끝나는 날이 늦어져요</small></span></label>
       <label><input type="radio" name="f-fx" value="1" ${f.fixed ? 'checked' : ''}><span><b>마감 지키기</b><small>마감은 그대로, 남은 날의 하루 몫이 늘어요(2배 넘으면 알림)</small></span></label>
     </div></div>
-    <div><div><label>색</label><div class="colors">${Array.from({ length: COLORS }, (_, i) => `<label><input type="radio" name="f-color" value="${i}" ${!isHex(f.color) && ((f.color | 0) % COLORS) === i ? 'checked' : ''} aria-label="색 ${i + 1}"><span style="--cc:var(--c${i})"></span></label>`).join('')}<label class="cpick" title="색상표에서 고르기"><input type="radio" name="f-color" value="pick" ${isHex(f.color) ? 'checked' : ''} aria-label="색상표에서 고르기"><span class="${isHex(f.color) ? '' : 'rb'}" style="--cc:${isHex(f.color) ? f.color : '#7048e8'}"></span><input type="color" id="f-cpick" value="${isHex(f.color) ? f.color : '#7048e8'}" aria-label="색상표"></label></div><p class="small" style="margin:4px 0 0">마지막 동그라미를 누르면 색상표에서 원하는 색을 고를 수 있어요.</p></div></div>
+    <div><div><label>색</label><div class="colors">${Array.from({ length: COLORS }, (_, i) => `<label><input type="radio" name="f-color" value="${i}" ${!isHex(f.color) && ((f.color | 0) % COLORS) === i ? 'checked' : ''} aria-label="색 ${i + 1}"><span style="--cc:var(--c${i})"></span></label>`).join('')}<label class="cpick" title="색상표에서 고르기"><input type="radio" name="f-color" value="pick" ${isHex(f.color) ? 'checked' : ''} aria-label="색상표에서 고르기"><span class="${isHex(f.color) ? '' : 'rb'}" style="--cc:${isHex(f.color) ? f.color : '#7048e8'}"></span><input type="color" id="f-cpick" value="${isHex(f.color) ? f.color : '#7048e8'}" aria-label="색상표"></label></div></div></div>
     </details>
     <div class="preview" id="f-pre" aria-live="polite"></div>
     <div class="err" id="f-err" role="alert"></div>
@@ -802,6 +819,7 @@ function render() {
     $('f-end').addEventListener('input', () => { $('f-n').value = ''; $('f-nsum').textContent = '마감일을 직접 정했어요.'; });
     preview();
   }
+  if (view === 'set') Noti.check();
   done();
 }
 
@@ -875,9 +893,60 @@ async function backupOn() {
   } catch (e) { $('bk-err').textContent = e.message; }
 }
 
+// ---------- 무료 백업: 이 휴대폰 안 자동 백업(최근 7일) + 백업 파일 보내기 ----------
+const backupData = () => ({ books: S.books, records: S.records, off: S.off || [], events: S.events, fold: S.fold || {}, lastExport: S.lastExport || '', app: 'easy-re-plan', saved: new Date().toISOString() });
+function useBackup(o) {
+  S = { books: o.books, records: Array.isArray(o.records) ? o.records : [], off: Array.isArray(o.off) ? o.off : [], events: Array.isArray(o.events) ? o.events : [], fold: o.fold || {}, lastExport: o.lastExport || '', rev: S.rev | 0 };
+  syncAll();
+}
+const FB = {
+  list: [], last: null, t: 0,
+  plug(n) { const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null; if (C.isPluginAvailable && !C.isPluginAvailable(n)) return null; return (C.Plugins && C.Plugins[n]) || (C.registerPlugin && C.registerPlugin(n)); },
+  ok() { return !!this.plug('Filesystem'); },
+  label(x) { const d = x.name.slice(5, 15); return `${d === today ? '오늘' : mdw(d)} ${x.time || ''}`.trim(); },
+  text() { const l = this.list[0]; return l ? `마지막 자동 백업: ${this.label(l)} · ${this.list.length}개 보관 중` : '아직 자동 백업이 없어요. 목표를 만들면 저장돼요.'; },
+  later() { if (!this.ok()) return; clearTimeout(this.t); this.t = setTimeout(() => this.snap(), 2500); },
+  async refresh() { const F = this.plug('Filesystem'); if (!F) return;
+    try { const r = await F.readdir({ path: 'backup', directory: 'DATA' });
+      this.list = (r.files || []).map(f => typeof f === 'string' ? { name: f } : f).filter(f => /^auto-\d{4}-\d\d-\d\d\.json$/.test(f.name))
+        .map(f => ({ name: f.name, mtime: +f.mtime || 0, time: f.mtime ? new Date(+f.mtime).toTimeString().slice(0, 5) : '' })).sort((a, z) => z.name.localeCompare(a.name));
+    } catch (_) { this.list = []; } },
+  async snap() { const F = this.plug('Filesystem'); if (!F || (!S.books.length && !S.records.length && !S.events.length)) return;
+    try {
+      await F.writeFile({ path: `backup/auto-${today}.json`, data: JSON.stringify(backupData()), directory: 'DATA', encoding: 'utf8', recursive: true });
+      await this.refresh();
+      for (const old of this.list.slice(7)) await F.deleteFile({ path: 'backup/' + old.name, directory: 'DATA' });
+      if (this.list.length > 7) this.list = this.list.slice(0, 7);
+      const e = $('fb-st'); if (e) e.textContent = this.text();
+    } catch (err) { console.warn('자동 백업 실패', err); } },
+  async read(name) { const F = this.plug('Filesystem'); const r = await F.readFile({ path: 'backup/' + name, directory: 'DATA', encoding: 'utf8' }); return JSON.parse(r.data); },
+  async restore(name) { if (!name) return;
+    try { const o = await this.read(name); if (!o || !Array.isArray(o.books)) throw 0;
+      if (!confirm(`${this.label(this.list.find(x => x.name === name) || { name })} 자동 백업으로 되살릴까요? 지금 기록은 이 백업 내용으로 바뀌어요.`)) return;
+      await this.snapNow(); useBackup(o); go('today'); toast('자동 백업으로 되살렸어요.');
+    } catch (_) { toast('자동 백업을 읽지 못했어요.'); } },
+  async snapNow() { clearTimeout(this.t); await this.snap(); },
+  async exportFile() {
+    const name = `easy-replan-backup-${today}.json`, text = JSON.stringify(backupData(), null, 1);
+    const F = this.plug('Filesystem'), Sh = this.plug('Share');
+    if (F && Sh) {
+      try { const w = await F.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+        S.lastExport = today; save(); keep(() => {});
+        await Sh.share({ title: '이지리플랜 백업 파일', text: `이지리플랜 백업 (${dlabel(today)})`, files: [w.uri], dialogTitle: '백업 파일 보낼 곳 고르기' });
+      } catch (err) { if (!/cancel/i.test(String(err && err.message || err))) toast('백업 파일을 보내지 못했어요. 다시 해 주세요.'); }
+      return; }
+    S.lastExport = today; save(); download(name, text, 'application/json'); keep(() => {}); toast('백업 파일을 내려받았어요.');
+  },
+  async init() { if (!this.ok()) return; await this.refresh();
+    if (!S.books.length && !S.records.length && !S.events.length && this.list.length) {
+      toast('이 휴대폰에 자동 백업이 있어요.', '되살리기', () => this.restore(this.list[0].name)); return; }
+    if (!this.list.length || this.list[0].name !== `auto-${today}.json`) this.snap();
+    if (view === 'set') render(); }
+};
+
 // ---------- 알림 (기기마다 따로 저장, 백업에 안 들어감) ----------
 const NKEY = 'replan-planner.noti';
-const NMSG = '이지리플랜입니다. 어플의 오늘메뉴를 확인해주세요';
+const NMSG = '이지리플랜입니다. 오늘을 확인해 주세요.';
 const Noti = {
   cfg: Object.assign({ on: false, time: '08:00', days: [0, 1, 2, 3, 4, 5, 6], every: 0, count: 2, skip: true }, (() => { try { return JSON.parse(localStorage.getItem(NKEY)) || {}; } catch (_) { return {}; } })()),
   put() { try { localStorage.setItem(NKEY, JSON.stringify(this.cfg)); } catch (_) {} },
@@ -921,6 +990,27 @@ const Noti = {
       await L.schedule({ notifications: [{ id: 9001, title: '이지리플랜', body: NMSG, schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true }, channelId: 'today' }] }); toast('3초 뒤에 알림이 와요.'); return; }
     toast(NMSG);
   },
+  // 알림이 제때 오는지 점검: 알림 권한, 정확한 시각(안드로이드 12+), 예약 개수
+  async check() { const box = $('n-chk'), L = this.ln(); if (!box || !L) return;
+    const row = (k, v, good, btn) => `<li><span>${k}</span><span>${good ? `<span class="okv">${v}</span>` : `<span class="nov">${v}</span>`}${btn || ''}</span></li>`;
+    let perm = 'prompt', exact = 'granted', cnt = 0;
+    try { perm = (await L.checkPermissions()).display; } catch (_) {}
+    try { if (L.checkExactNotificationSetting) exact = (await L.checkExactNotificationSetting()).exact_alarm; } catch (_) {}
+    try { cnt = ((await L.getPending()).notifications || []).filter(x => x.id >= 5000 && x.id < 9000).length; } catch (_) {}
+    const pOk = perm === 'granted', eOk = exact === 'granted';
+    box.innerHTML = `<b class="small">알림 점검</b><ul>
+      ${row('알림 권한', pOk ? '허용됨' : '꺼짐', pOk, pOk ? '' : ' <button class="btn sm" id="n-perm">허용하기</button>')}
+      ${row('정확한 시각에 울리기', eOk ? '허용됨' : '꺼짐 (몇 분 늦을 수 있어요)', eOk, eOk ? '' : ' <button class="btn ghost sm" id="n-exact">설정 열기</button>')}
+      ${row('예약된 알림', this.cfg.on ? `${cnt}개 (앞으로 30일)` : '꺼져 있어요', !this.cfg.on || cnt > 0, '')}
+    </ul><p class="small" style="margin:6px 0 0">알림이 늦거나 안 오면 휴대폰 <b>설정 › 애플리케이션 › 이지리플랜 › 배터리</b>를 ‘제한 없음’으로 바꿔 주세요. 앱을 30일 넘게 열지 않으면 알림이 멈춰요. <button class="link" id="n-recheck">다시 점검</button></p>`;
+    this.perm = perm; this.exact = exact;
+  },
+  async fixPerm() { const L = this.ln(); if (!L) return;
+    const p = await L.requestPermissions();
+    if (p.display !== 'granted') toast('권한 창이 안 뜨면 휴대폰 설정 › 애플리케이션 › 이지리플랜 › 알림에서 켜 주세요.');
+    await this.plan(); this.check(); },
+  async fixExact() { const L = this.ln(); if (!L || !L.changeExactNotificationSetting) return;
+    try { await L.changeExactNotificationSetting(); } catch (_) {} await this.plan(); this.check(); },
   async init() { const L = this.ln(); if (!L) return;
     try { await L.createChannel({ id: 'today', name: '오늘 할 일', description: '오늘 할 일을 알려 줘요', importance: 4, visibility: 1 }); } catch (_) {}
     try { L.addListener('localNotificationActionPerformed', () => { if (view !== 'today') { view = 'today'; render(); } }); } catch (_) {}
@@ -944,7 +1034,7 @@ function notiCard() {
       <p class="small" id="n-next">${esc(Noti.nextText())}</p>
       <div class="btns"><button class="btn ghost sm" id="n-test">알림 미리 받아 보기</button></div>
       ${nat ? '' : '<p class="small">지금은 웹에서 보고 있어요. 실제 알림은 안드로이드 앱에서만 울려요.</p>'}
-    </div></div>`;
+    </div>${nat ? '<div class="ncheck" id="n-chk" aria-live="polite"><span class="small">알림 상태를 확인하는 중…</span></div>' : ''}</div>`;
 }
 async function notiSave(turnOn) {
   const c = Noti.cfg, q = id => document.getElementById(id);
@@ -958,6 +1048,7 @@ async function notiSave(turnOn) {
   if (q('n-on')) q('n-on').checked = c.on;
   const e = q('n-next'); if (e) e.textContent = Noti.nextText();
   if (turnOn !== undefined && c.on) toast(`알림을 켰어요. ${c.time}에 알려 드릴게요.`);
+  Noti.check();
 }
 
 // ---------- 입력 ----------
@@ -980,8 +1071,7 @@ document.addEventListener('change', e => {
       const o = JSON.parse(t);
       if (!o || !Array.isArray(o.books)) throw 0;
       if ((S.books.length || S.records.length) && !confirm('지금 기록을 백업 파일 내용으로 바꿀까요?')) return;
-      S = { books: o.books, records: Array.isArray(o.records) ? o.records : [], off: Array.isArray(o.off) ? o.off : [], events: Array.isArray(o.events) ? o.events : [], lastExport: o.lastExport || '', rev: S.rev | 0 };
-      syncAll(); go('prog'); toast('백업 파일을 불러왔어요.');
+      useBackup(o); go('prog'); toast('백업 파일을 불러왔어요.');
     }).catch(() => toast('이지리플랜 백업 파일이 아니에요.'));
   }
 });
@@ -990,6 +1080,9 @@ document.addEventListener('click', e => {
   if (!t) return;
   const d = t.dataset;
   if (t.id === 'n-test') { Noti.test(); return; }
+  if (t.id === 'n-perm') { Noti.fixPerm(); return; }
+  if (t.id === 'n-exact') { Noti.fixExact(); return; }
+  if (t.id === 'n-recheck') { Noti.plan().then(() => Noti.check()); return; }
   if (d.tpl !== undefined && view === 'form') { applyTpl(TPL[+d.tpl]); return; }
   if (d.q && view === 'form') { $('f-n').value = parseInt(d.q); $('f-u').value = d.q.slice(-1); $('f-n').dispatchEvent(new Event('input')); return; }
   if (d.dset !== undefined && view === 'form') { [0, 1, 2, 3, 4, 5, 6].forEach(i => $('f-d' + i).checked = d.dset.includes(String(i))); preview(); return; }
@@ -1006,7 +1099,14 @@ document.addEventListener('click', e => {
   if (d.hb) {
     const b = book(d.hb); if (!b || !hDue(b, today)) return;
     b.log = b.log || {}; const was = !!b.log[today];
-    keep(() => { if (was) delete b.log[today]; else b.log[today] = 1; save(); });
+    if (!was && (b.log[today] = 1) && hOver(b)) { // 마지막 날까지 채움 → 완료 목록으로
+      const rc = hRecord(b); S.records.push(rc); S.books = S.books.filter(x => x !== b); save(); if (view === 'book') { bookId = null; go('rec'); } else keep(() => {}); confetti();
+      toast(`「${b.name}」 습관을 다 채웠어요. 완료 목록에 저장했어요.`, '되돌리기', () => { fresh();
+        const i = S.records.indexOf(S.records.find(r => r.id === rc.id && r.kind === 'habit' && r.done === rc.done)); if (i >= 0) S.records.splice(i, 1);
+        delete b.log[today]; if (!book(b.id)) S.books.push(b); save(); keep(() => {}); toast('되돌렸어요.'); });
+      return; }
+    if (was) delete b.log[today];
+    keep(() => save());
     toast(was ? '취소했어요.' : '오늘 했어요!'); return;
   }
   if (d.wk) {
@@ -1018,11 +1118,6 @@ document.addEventListener('click', e => {
   }
   if (d.offd) { const x = d.offd, o = offs(); keep(() => setOffs(o.includes(x) ? o.filter(y => y !== x) : o.concat(x)));
     toast(offs().includes(x) ? `${mdw(x)}을 쉬는 날로 정했어요. 일정을 다시 짰어요.` : `${mdw(x)} 쉬는 날을 해제했어요.`); return; }
-  if (d.offdel) { const [x, z] = d.offdel.split('|'); keep(() => setOffs(offs().filter(y => y < x || y > z))); toast('쉬는 날을 지웠어요. 일정을 다시 짰어요.'); return; }
-  if (t.id === 'o-add') { let x = $('o-from').value, z = $('o-to').value || x; if (!x) return; if (z < x) [x, z] = [z, x];
-    if (P.diff(x, z) > 365) { toast('1년 이내로 정해 주세요.'); return; }
-    const add = []; for (let y = x; y <= z; y = P.add(y, 1)) add.push(y);
-    keep(() => setOffs(offs().concat(add))); toast(`쉬는 날 ${add.length}일을 추가했어요. 일정을 다시 짰어요.`); return; }
   if (d.endto) { const [id, to] = d.endto.split('|'), b = book(id); if (!b || !to) return; keep(() => { b.end = to; P.replan(b, today, true); syncB(b); b.edits = (b.edits | 0) + 1; save(); });
     toast(`마감을 ${dlabel(b.end)}로 바꿨어요. 하루 몫을 다시 나눴어요.`); return; }
   if (d.skip || d.unskip) { const id = d.skip || d.unskip, b = book(id); if (!b) return;
@@ -1033,7 +1128,7 @@ document.addEventListener('click', e => {
   if (d.evnew) { editId = null; newKind = 'event'; newLink = d.evnew === '1' ? '' : d.evnew; go('form'); return; }
   if (d.eedit) { editId = d.eedit; go('form'); return; }
   if (d.fold) { S.fold = S.fold || {}; S.fold[d.fold] = !S.fold[d.fold]; keep(() => save()); return; }
-  if (d.foldall) { S.fold = {}; if (d.foldall === '1') [...new Set(S.books.concat(S.events).map(x => 'a:' + grpOf(x)[0]))].forEach(k => S.fold[k] = true); keep(() => save()); return; }
+  if (d.foldall) { S.fold = Object.fromEntries(Object.entries(S.fold || {}).filter(([k]) => k.startsWith('o:'))); if (d.foldall === '1') [...new Set(S.books.concat(S.events).map(x => 'a:' + grpOf(x)[0]))].forEach(k => S.fold[k] = true); keep(() => save()); return; }
   if (d.elen) { const s0 = $('f-edate').value || today, n = +d.elen; $('f-eend').value = n > 1 ? P.add(s0, n - 1) : ''; preview(); return; }
   if (d.evend) { const e3 = evt(d.evend), g3 = e3 && book(e3.link); if (!g3) return; const to = evEnd(e3);
     keep(() => { g3.end = to; P.replan(g3, today, true); syncB(g3); g3.edits = (g3.edits | 0) + 1; save(); }); toast(`마감을 ${mdw(to)}로 바꾸고 다시 나눴어요.`); return; }
@@ -1057,16 +1152,17 @@ document.addEventListener('click', e => {
   if (d.delok) { S.books = S.books.filter(x => x.id !== d.delok); save(); bookId = null; go('prog'); toast('삭제했어요.'); return; }
   if (d.recdel) { recAsk = true; keep(() => {}); return; }
   if (d.recclear) { recSel.clear(); recAsk = false; keep(() => {}); return; }
-  if (d.recdelok) { const n = recSel.size; S.records = S.records.filter(x => !recSel.has(rk(x))); recSel.clear(); recAsk = false; save(); render(); toast(`기록 ${n}개를 삭제했어요.`); return; }
+  if (d.recdelok) { const n = recSel.size; S.records = S.records.filter(x => !recSel.has(rk(x))); S.events = S.events.filter(e => !recSel.has(ek(e))); recSel.clear(); recAsk = false; save(); render(); toast(`기록 ${n}개를 삭제했어요.`); return; }
   if (t.id === 'logo') { go('today'); return; }
   if (t.id === 'add') { editId = null; go('form'); return; }
-  if (t.id === 'exp') { S.lastExport = today; save(); download(`easy-replan-backup-${today}.json`, JSON.stringify(S, null, 1), 'application/json'); keep(() => {}); toast('백업 파일을 내려받았어요.'); return; }
+  if (t.id === 'exp') { FB.exportFile(); return; }
+  if (t.id === 'fb-load') { FB.restore($('fb-pick').value); return; }
   if (t.id === 'impb') { $('imp').click(); return; }
   if (t.id === 'bk-on') { backupOn(); return; }
   if (t.id === 'bk-off') { BK.off(); render(); toast('자동 백업을 껐어요.'); }
   if (t.id === 'c-go') { const [i, old] = $('c-old').value.split('|'), nv = $('c-new').value.trim(), k = +i; let n = 0;
     S.books.concat(S.events).forEach(x => { const g = grpOf(x); if (g[k] !== old) return; g[k] = nv; x.grp = g; x.tag = g.filter(Boolean).pop() || ''; n++; });
-    S.fold = {}; save(); render(); toast(nv ? `${n}개를 '${nv}'(으)로 바꿨어요.` : `${n}개에서 '${old}' 분류를 지웠어요.`); }
+    S.fold = Object.fromEntries(Object.entries(S.fold || {}).filter(([k]) => k.startsWith('o:'))); save(); render(); toast(nv ? `${n}개를 '${nv}'(으)로 바꿨어요.` : `${n}개에서 '${old}' 분류를 지웠어요.`); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('ask').classList.contains('on')) $('ask-no').click(); });
 // 다른 탭에서 바뀌면 이 탭도 반영
@@ -1076,7 +1172,7 @@ BK.onstatus = s => { const e = $('bk-st'); if (e) e.textContent = s; };
 load(); syncAll();
 // 며칠 만에 열었는지 (3일 이상이면 오늘 화면에 안내)
 function seen() { if (S.seen && S.seen < today && P.diff(S.seen, today) >= 3) S.back = { date: today, gap: P.diff(S.seen, today) }; if (S.seen !== today) { S.seen = today; save(); } }
-seen(); render(); Noti.init();
+seen(); render(); Noti.init(); FB.init();
 if (!S.books.length && !S.records.length && BK.on()) BK.pull().then(r => {
   if (r && Array.isArray(r.books) && !S.books.length && !S.records.length) { S = { books: r.books, records: r.records || [], off: r.off || [], events: r.events || [] }; syncAll(); render(); toast('백업에서 기록을 되살렸어요.'); }
 }).catch(() => {});
@@ -1085,5 +1181,5 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 const tick = () => { if (P.today() !== today) { syncAll(); seen(); if (view !== 'form') render(); } };
 setInterval(tick, 30000);
 setInterval(() => { const e = $('clock'); if (e) e.textContent = clock(); }, 15000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; tick(); notiLater(); if (view === 'set') setTimeout(() => Noti.check(), 1800); });
 }
