@@ -151,6 +151,7 @@ const evNow = e => { if (!e.rep) return e; const n = evOcc(e, today, P.add(today
 const repText = e => { const r = e.rep; if (!r) return ''; const a = P.parse(e.date);
   const t = r.t === 'w' ? `매주 ${daysText(r.days || [])}` : r.t === 'md' ? `매달 ${a.getDate()}일` : `매달 ${nthOf(e.date)}번째 ${DOW[a.getDay()]}요일`;
   return t + (e.until ? ` · ${mdw(e.until)}까지` : ''); };
+const repNote = e => e.rep && e.rep.t === 'mw' && nthOf(e.date) === 5 ? ' · 다섯째 주가 없는 달은 건너뛰어요' : e.rep && e.rep.t === 'md' && P.parse(e.date).getDate() > 28 ? ' · 날짜가 없는 달은 그달 마지막 날' : '';
 const evOf = id => S.events.filter(e => e.link === id).map(evNow).sort((x, y) => (x.date + (x.time || '')).localeCompare(y.date + (y.time || '')));
 const evEnd = e => e.end && e.end > e.date ? e.end : e.date;
 const evOn = (e, d) => e.date <= d && d <= evEnd(e);
@@ -668,7 +669,7 @@ function vForm() {
     <label for="f-name">목표 이름</label><input id="f-name" value="${esc(f.name)}" placeholder="예: 정보처리기사 필기, 클린 코드 읽기, 분기 보고서">
     <div id="f-ewrap">
       <div class="two"><div><label for="f-edate">날짜 (시작)</label><input id="f-edate" type="date" value="${esc(f.date || today)}"></div>
-        <div><label for="f-eend" id="f-eendl">${f.rep ? '반복 끝나는 날 <span class="small">(선택)</span>' : '끝나는 날 <span class="small">(기간일 때)</span>'}</label><input id="f-eend" type="date" value="${esc(f.rep ? f.until || '' : f.end && f.end > f.date ? f.end : '')}"></div></div>
+        <div><label for="f-eend" id="f-eendl">${f.rep ? '반복 끝나는 날 <span class="small">(비우면 1년)</span>' : '끝나는 날 <span class="small">(기간일 때)</span>'}</label><input id="f-eend" type="date" value="${esc(f.rep ? f.until || '' : f.end && f.end > f.date ? f.end : '')}"></div></div>
       <label for="f-erep">반복</label>
       <select id="f-erep"><option value="">안 함</option><option value="w" ${f.rep && f.rep.t === 'w' ? 'selected' : ''}>매주 · 요일 고르기</option><option value="md" ${f.rep && f.rep.t === 'md' ? 'selected' : ''}>매달 · 같은 날짜</option><option value="mw" ${f.rep && f.rep.t === 'mw' ? 'selected' : ''}>매달 · 같은 주·요일</option></select>
       <div class="days" id="f-erw">${WEEK.map(i => `<label><input type="checkbox" id="f-ed${i}" ${(f.rep && f.rep.days ? f.rep.days : [P.dow(f.date || today)]).includes(i) ? 'checked' : ''}><span>${DOW[i]}</span></label>`).join('')}</div>
@@ -792,9 +793,9 @@ function preview() {
     $('f-name').placeholder = '예: 필기 원서 접수 마감, 필기 시험일, 합격 발표';
     const g = book(f.link);
     $('f-erw').style.display = f.rep && f.rep.t === 'w' ? '' : 'none'; $('f-eq').style.display = f.rep ? 'none' : '';
-    $('f-eendl').innerHTML = f.rep ? '반복 끝나는 날 <span class="small">(선택)</span>' : '끝나는 날 <span class="small">(기간일 때)</span>';
+    $('f-eendl').innerHTML = f.rep ? '반복 끝나는 날 <span class="small">(비우면 1년)</span>' : '끝나는 날 <span class="small">(기간일 때)</span>';
     if (f.rep && f.date) { const n = evOcc(f, f.date, P.add(f.date, 400)), nx = n.find(d => d >= today);
-      $('f-pre').innerHTML = `<b>↻ ${repText(f)}</b> · ${f.until ? `모두 ${n.length}번` : '끝나는 날을 비우면 1년 동안'}${nx ? ` · 다음 ${mdw(nx)} ${dday(nx)}` : ''}`; return; }
+      $('f-pre').innerHTML = `<b>↻ ${repText(f)}</b> · ${f.until ? `모두 ${n.length}번` : '끝나는 날을 비우면 1년 동안'}${nx ? ` · 다음 ${mdw(nx)} ${dday(nx)}` : ''}${repNote(f)}`; return; }
     $('f-pre').innerHTML = f.date ? `<b>${f.end ? `${dlabel(f.date)} ~ ${dlabel(f.end)} (${P.diff(f.date, f.end) + 1}일)` : dlabel(f.date)}${f.time ? ' ' + f.time : ''}</b> · ${dday(f.date)}${g ? ` · 「${esc(g.name)}」 상세와 이번 주 일정에 같이 보여요` : ' · 계획과 이번 주 일정에 보여요'}` : '날짜를 고르면 D-day를 알려 드려요.';
     return; }
   $('f-hwrap').style.display = hab ? '' : 'none'; $('f-pwrap').style.display = hab ? 'none' : ''; $('f-fwrap').style.display = hab ? 'none' : ''; $('f-xwrap').style.display = hab ? 'none' : '';
