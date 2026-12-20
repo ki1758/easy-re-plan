@@ -321,6 +321,11 @@ tr.more td{text-align:center;padding:10px 6px}tr.more .link{font-size:14px}
   .days{gap:4px}.days span{width:38px;height:38px}
   th,td{padding:8px 6px}
   .cday{min-height:46px;padding:3px}
+  /* 큰 글씨 설정·좁은 폰에서도 칸 밖으로 안 나가게 */
+  th,td{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+  .days label{flex:1;min-width:0}.days span{width:auto;min-width:0;max-width:42px}
+  .goal .top>*{min-width:0;overflow-wrap:anywhere}.goal .top .pct{flex:none}
+  .hdays i{width:auto;min-width:22px;aspect-ratio:1}
 }
 @media (prefers-reduced-motion:no-preference){.chk.on{animation:pop .25s ease-out}@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}}
 .cpick{position:relative}.colors .cpick input[type=color]{position:absolute;inset:0;width:30px;height:30px;opacity:0;cursor:pointer;padding:0;border:0}
@@ -362,8 +367,8 @@ select.evlink{width:auto;max-width:100%;font-size:13.5px;padding:6px 10px;min-he
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=17"></script>
-<script src="backup.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="plan.js?v=18"></script>
+<script src="backup.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
