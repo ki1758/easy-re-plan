@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.ki1758.easyreplan",
+  "appName": "이지리플랜",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b7285"
+  }
+}

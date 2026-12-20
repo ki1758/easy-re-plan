@@ -1,0 +1,17 @@
+{
+  "name": "easy-re-plan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "이지리플랜 - 밀린 일정 재배치 (안드로이드 앱)",
+  "scripts": {
+    "build:www": "node scripts/build-www.js",
+    "sync": "npm run build:www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
