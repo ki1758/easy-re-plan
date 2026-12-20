@@ -279,6 +279,7 @@
   P.labelR = (b, r) => {
     if (!r || !r.length) return '';
     const rng = r.map(([a, z]) => (a === z ? String(a) : a + '~' + z)).join(', ');
+    if (b.unit === 'count' && b.uword === '쪽') return rng + '쪽';
     if (b.unit === 'count') { const n = r.reduce((s, [a, z]) => s + z - a + 1, 0); return n + P.unitWord(b) + ' (' + rng + '번째)'; }
     if (b.unit === 'unit') {
       const ua = P.unitOf(b, r[0][0]), uz = P.unitOf(b, r[r.length - 1][1]);
