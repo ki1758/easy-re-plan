@@ -21,12 +21,12 @@
 :root{color-scheme:light dark;
 --bg:#f6f7f9;--card:#fff;--ink:#16191d;--sub:#5f6873;--faint:#8b939c;--line:#e3e6ea;--soft:#eef0f3;
 --acc:#3b5bdb;--acc-soft:#e8edff;--ok:#2b8a3e;--ok-soft:#e6f4ea;--warn:#c92a2a;--warn-soft:#fff0f0;--today:#fff9db;
---c0:#3b5bdb;--c1:#0c8599;--c2:#e67700;--c3:#d6336c;--c4:#2b8a3e;--c5:#5f6873;
+--c0:#3b5bdb;--c1:#0c8599;--c2:#e67700;--c3:#d6336c;--c4:#2b8a3e;--c5:#5f6873;--c6:#7048e8;--c7:#e03131;--c8:#1c7ed6;--c9:#5c940d;--c10:#ae3ec9;--c11:#9c6644;
 --r:12px;--sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
 @media (prefers-color-scheme:dark){:root{
 --bg:#14161a;--card:#1d2025;--ink:#eceef1;--sub:#a3abb5;--faint:#7b838d;--line:#2d3137;--soft:#262a30;
 --acc:#748ffc;--acc-soft:#252c46;--ok:#51cf66;--ok-soft:#1f3326;--warn:#ff8787;--warn-soft:#3a2224;--today:#2f2b1a;
---c0:#748ffc;--c1:#3bc9db;--c2:#ffa94d;--c3:#f783ac;--c4:#69db7c;--c5:#adb5bd;--sh:none}}
+--c0:#748ffc;--c1:#3bc9db;--c2:#ffa94d;--c3:#f783ac;--c4:#69db7c;--c5:#adb5bd;--c6:#9775fa;--c7:#ff8787;--c8:#4dabf7;--c9:#a9e34b;--c10:#da77f2;--c11:#d4a373;--sh:none}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
@@ -323,6 +323,16 @@ tr.more td{text-align:center;padding:10px 6px}tr.more .link{font-size:14px}
   .cday{min-height:46px;padding:3px}
 }
 @media (prefers-reduced-motion:no-preference){.chk.on{animation:pop .25s ease-out}@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}}
+.cpick{position:relative}.colors .cpick input[type=color]{position:absolute;inset:0;width:30px;height:30px;opacity:0;cursor:pointer;padding:0;border:0}
+.colors span.rb{background:conic-gradient(#e03131,#f59f00,#2b8a3e,#1c7ed6,#7048e8,#e03131)}
+.sw-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.sw{position:relative;flex:none;margin:2px 0 0;width:50px;height:30px}.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .2s;cursor:pointer}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{transform:translateX(20px)}.sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.nset.off{opacity:.45;pointer-events:none}.nset label.ncb{display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:400;font-size:14px}.nset label.ncb input{width:20px;height:20px;min-height:0;flex:none;padding:0;margin:0;accent-color:var(--acc)}
+button.t.evgo{background:none;border:0;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;flex:1;position:relative;padding-right:16px}button.t.evgo .go{position:absolute;right:0;top:50%;transform:translateY(-50%);font-style:normal;color:var(--faint);font-size:18px}
+select.evlink{width:auto;max-width:100%;font-size:13.5px;padding:6px 10px;min-height:36px}
 </style>
 </head>
 <body>
@@ -352,8 +362,8 @@ tr.more td{text-align:center;padding:10px 6px}tr.more .link{font-size:14px}
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=16"></script>
-<script src="backup.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="plan.js?v=17"></script>
+<script src="backup.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const COLORS = 6;
+const COLORS = 12;
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 let S = { books: [], records: [] }, storeOk = true, view = 'today', editId = null, bookId = null, delId = null, calYM = null,
@@ -43,6 +43,7 @@ function save() {
   S.rev = (S.rev | 0) + 1;
   try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; }
   BK.schedule(S);
+  if (typeof notiLater === 'function') notiLater();
 }
 function syncAll() { today = P.today(); S.books.forEach(syncB); whyAll(); P.archive(S, today); hArchive(); save(); }
 function toast(t, act, fn) { const e = $('toast'); e.textContent = t; e.style.display = 'flex';
@@ -119,7 +120,8 @@ function hArchive() {
     return false;
   });
 }
-const cc = b => `--cc:var(--c${(b.color | 0) % COLORS})`;
+const isHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+const cc = b => isHex(b.color) ? `--cc:${b.color}` : `--cc:var(--c${(b.color | 0) % COLORS})`;
 const dlabel = s => { const d = P.parse(s); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}(${DOW[d.getDay()]})`; };
 const mdw = s => { const d = P.parse(s); return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`; };
 const clock = () => { const n = new Date(), h = n.getHours(); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(n.getMinutes()).padStart(2, '0')}`; };
@@ -144,8 +146,8 @@ function evLine(e, opt = {}) {
   return `<div class="evr${past ? ' past' : ''}${e.done ? ' done' : ''}" style="${evColor(e)}">${EVI}<span class="t"><b>${esc(e.name)}</b><small>${evWhen(e)}${opt.goal && g ? ' · ' + esc(g.name) : ''}${e.memo ? ' · ' + esc(e.memo) : ''}</small>${toEnd ? `<button class="link evend" data-evend="${esc(e.id)}">이 날을 목표 마감일로</button>` : ''}</span><span class="dd${ddCls(e)}">${evDay(e)}</span><button class="btn ghost sm" data-eedit="${esc(e.id)}">수정</button></div>`;
 }
 function evSection(b) {
-  const es = evOf(b.id);
-  return `<h2>관련 일정 <small>접수일·시험일처럼 날짜만 있는 일정</small></h2><div class="card box evbox">${es.length ? es.map(e => evLine(e, { endBtn: 1 })).join('') : '<p class="small" style="margin:0">아직 없어요.</p>'}<div class="btns"><button class="btn ghost sm" data-evnew="${esc(b.id)}">+ 일정 추가</button></div></div>`;
+  const es = evOf(b.id), free = S.events.filter(e => e.link !== b.id && !e.done && evEnd(e) >= today).sort((x, y) => (x.link ? 1 : 0) - (y.link ? 1 : 0) || x.date.localeCompare(y.date));
+  return `<h2>관련 일정 <small>접수일·시험일처럼 날짜만 있는 일정</small></h2><div class="card box evbox">${es.length ? es.map(e => evLine(e, { endBtn: 1 })).join('') : '<p class="small" style="margin:0">아직 없어요.</p>'}<div class="btns"><button class="btn ghost sm" data-evnew="${esc(b.id)}">+ 새 일정 만들기</button>${free.length ? `<select class="evlink" data-evlink="${esc(b.id)}" aria-label="이미 만든 일정 연결하기"><option value="">+ 만들어 둔 일정 연결…</option>${free.map(e => `<option value="${esc(e.id)}">${esc(e.name)} · ${evWhen(e)}${book(e.link) ? ` (지금: ${esc(book(e.link).name)})` : ''}</option>`).join('')}</select>` : ''}</div></div>`;
 }
 // ---- 분류 (대·중·소) ----
 const grpOf = x => (Array.isArray(x.grp) ? x.grp : ['', '', '']).map(v => (v || '').trim());
@@ -249,7 +251,7 @@ function todayEv() {
   const td = S.events.filter(e => evOn(e, today)).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
   const soon = S.events.filter(e => e.date > today && P.diff(today, e.date) <= 7).sort((x, y) => x.date.localeCompare(y.date));
   if (!td.length && !soon.length) return '';
-  return `<div class="card evtoday">${td.length ? `<h3>${EVI} 오늘 일정</h3>${td.map(e => `<div class="evr${e.done ? ' done' : ''}" style="${evColor(e)}"><span class="tm">${e.time || '종일'}</span><span class="t"><b>${esc(e.name)}</b>${book(e.link) || evEnd(e) > e.date ? `<small>${[evEnd(e) > e.date ? `${mdw(e.date)} ~ ${mdw(evEnd(e))} · ${evDay(e)}` : '', book(e.link) ? esc(book(e.link).name) : ''].filter(Boolean).join(' · ')}</small>` : ''}</span><button class="mini${e.done ? ' on' : ''}" data-evdone="${esc(e.id)}" aria-label="${esc(e.name)} ${e.done ? '확인 취소' : '확인'}">${CHECK}</button></div>`).join('')}` : ''}
+  return `<div class="card evtoday">${td.length ? `<h3>${EVI} 오늘 일정</h3>${td.map(e => `<div class="evr${e.done ? ' done' : ''}" style="${evColor(e)}"><span class="tm">${e.time || '종일'}</span><button class="t evgo" data-eedit="${esc(e.id)}" aria-label="${esc(e.name)} 일정 보기"><b>${esc(e.name)}</b>${book(e.link) || evEnd(e) > e.date ? `<small>${[evEnd(e) > e.date ? `${mdw(e.date)} ~ ${mdw(evEnd(e))} · ${evDay(e)}` : '', book(e.link) ? esc(book(e.link).name) : ''].filter(Boolean).join(' · ')}</small>` : ''}<i class="go" aria-hidden="true">›</i></button><button class="mini${e.done ? ' on' : ''}" data-evdone="${esc(e.id)}" aria-label="${esc(e.name)} ${e.done ? '확인 취소' : '확인'}">${CHECK}</button></div>`).join('')}` : ''}
     ${soon.length ? `<p class="soon"><span>다가오는 일정</span>${soon.map(e => `<button class="link" data-eedit="${esc(e.id)}"><b class="${P.diff(today, e.date) <= 3 ? 'n3' : 'n7'}">${dday(e.date)}</b> ${esc(e.name)}</button>`).join('')}</p>` : ''}</div>`;
 }
 function vToday() {
@@ -399,6 +401,7 @@ function vSet() {
     <p class="small">마지막으로 내보낸 날: <b>${S.lastExport ? dlabel(S.lastExport) + ` (${P.diff(S.lastExport, today)}일 전)` : '없음'}</b></p>
     <div class="btns"><button class="btn sm" id="exp">백업 파일 내보내기</button><button class="btn ghost sm" id="impb">백업 파일 불러오기</button></div>
   </div>
+  ${notiCard()}
   ${catCard()}
   <div class="card box">
     <h3 class="sh">GitHub 자동 백업 (선택)</h3>
@@ -504,7 +507,7 @@ function vBook() {
         <dt>시작일</dt><dd>${dlabel(b.start)}</dd>
         <dt>처음 계획</dt><dd>${dlabel(planLast(b))} 완료${b.edits ? ` · 수정 ${b.edits}번` : ''}</dd>
       </dl>
-      <div class="btns"><button class="btn ghost sm" data-edit="${esc(b.id)}">계획 수정</button><button class="btn ghost sm" data-ics="${esc(b.id)}">캘린더로 내보내기 (.ics)</button>
+      <div class="btns"><button class="btn ghost sm" data-edit="${esc(b.id)}">계획 수정</button>
       ${delId === b.id ? `<button class="btn red sm" data-delok="${esc(b.id)}">정말 삭제</button><button class="btn ghost sm" data-delno="1">취소</button>` : `<button class="btn ghost sm" data-del="${esc(b.id)}">삭제</button>`}</div>
     </div>
     ${b.fixed && !b.done && P.remaining(b) ? adjBox(b) : ''}
@@ -603,8 +606,9 @@ function vForm() {
       <select id="f-elink"><option value="">연결 안 함</option>${S.books.map(x => `<option value="${esc(x.id)}" ${x.id === lk ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
       <label for="f-ememo">메모 <span class="small">(선택)</span></label><input id="f-ememo" value="${esc(f.memo || '')}" placeholder="예: 큐넷 접수, 수험표 출력" maxlength="40">
     </div>
-    <label>분류 <span class="small">(선택) 대분류 › 중분류 › 소분류. 계획 화면에서 이대로 묶여요</span></label>
-    <div class="three">${['대분류 · 예: 자기계발', '중분류 · 예: 자격증', '소분류 · 예: 기사'].map((ph, i) => `<input id="f-g${i + 1}" list="dl-g${i + 1}" value="${esc(g[i])}" placeholder="${ph}" maxlength="16" aria-label="${ph.split(' ')[0]}"><datalist id="dl-g${i + 1}">${grpVals(i).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`).join('')}</div>
+    <details class="more" id="f-gwrap" ${g.some(Boolean) ? 'open' : ''}><summary><span>분류 (선택)</span> <span class="small">${g.some(Boolean) ? esc(g.filter(Boolean).join(' › ')) : '대분류 › 중분류 › 소분류로 묶기'}</span></summary>
+    <p class="small" style="margin:8px 0 0">계획 화면에서 이대로 묶여요.</p>
+    <div class="three">${['대분류 · 예: 자기계발', '중분류 · 예: 자격증', '소분류 · 예: 기사'].map((ph, i) => `<input id="f-g${i + 1}" list="dl-g${i + 1}" value="${esc(g[i])}" placeholder="${ph}" maxlength="16" aria-label="${ph.split(' ')[0]}"><datalist id="dl-g${i + 1}">${grpVals(i).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`).join('')}</div></details>
     <div id="f-hwrap"><label for="f-goal">하루 목표 (선택)</label><input id="f-goal" value="${esc(f.goal || '')}" placeholder="예: 6시 전 기상, 10층, 물 2L" maxlength="20">
       <label>하는 방식</label>
       <div class="seg" role="radiogroup" aria-label="습관 방식">
@@ -654,7 +658,7 @@ function vForm() {
       <label><input type="radio" name="f-fx" value="0" ${f.fixed ? '' : 'checked'}><span><b>밀리면 마감 연장</b><small>하루 몫은 그대로, 끝나는 날이 늦어져요</small></span></label>
       <label><input type="radio" name="f-fx" value="1" ${f.fixed ? 'checked' : ''}><span><b>마감 지키기</b><small>마감은 그대로, 남은 날의 하루 몫이 늘어요(2배 넘으면 알림)</small></span></label>
     </div></div>
-    <div><div><label>색</label><div class="colors">${Array.from({ length: COLORS }, (_, i) => `<label><input type="radio" name="f-color" value="${i}" ${((f.color | 0) % COLORS) === i ? 'checked' : ''} aria-label="색 ${i + 1}"><span style="--cc:var(--c${i})"></span></label>`).join('')}</div></div></div>
+    <div><div><label>색</label><div class="colors">${Array.from({ length: COLORS }, (_, i) => `<label><input type="radio" name="f-color" value="${i}" ${!isHex(f.color) && ((f.color | 0) % COLORS) === i ? 'checked' : ''} aria-label="색 ${i + 1}"><span style="--cc:var(--c${i})"></span></label>`).join('')}<label class="cpick" title="색상표에서 고르기"><input type="radio" name="f-color" value="pick" ${isHex(f.color) ? 'checked' : ''} aria-label="색상표에서 고르기"><span class="${isHex(f.color) ? '' : 'rb'}" style="--cc:${isHex(f.color) ? f.color : '#7048e8'}"></span><input type="color" id="f-cpick" value="${isHex(f.color) ? f.color : '#7048e8'}" aria-label="색상표"></label></div><p class="small" style="margin:4px 0 0">마지막 동그라미를 누르면 색상표에서 원하는 색을 고를 수 있어요.</p></div></div>
     </details>
     <div class="preview" id="f-pre" aria-live="polite"></div>
     <div class="err" id="f-err" role="alert"></div>
@@ -665,7 +669,8 @@ function vForm() {
 function readForm() {
   const v = id => $(id).value.trim();
   const unit = v('f-unit');
-  const col = document.querySelector('input[name=f-color]:checked');
+  const col0 = document.querySelector('input[name=f-color]:checked');
+  const col = col0 && col0.value === 'pick' ? { value: $('f-cpick').value } : col0;
   const kind = (document.querySelector('input[name=f-kind]:checked') || {}).value || 'plan';
   const grp = [1, 2, 3].map(i => v('f-g' + i)), tag = grp.filter(Boolean).pop() || '';
   if (kind === 'event') {
@@ -675,7 +680,7 @@ function readForm() {
   }
   if (kind === 'habit') {
     const fm = (document.querySelector('input[name=f-hm]:checked') || {}).value === 'freq';
-    const h = { kind, name: v('f-name'), tag, grp, color: col ? +col.value : 0, goal: v('f-goal'), start: $('f-start').value, end: $('f-end').value,
+    const h = { kind, name: v('f-name'), tag, grp, color: col ? (isHex(col.value) ? col.value : +col.value) : 0, goal: v('f-goal'), start: $('f-start').value, end: $('f-end').value,
       freq: fm ? parseInt(v('f-freq')) || 0 : 0, days: fm ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6].filter(i => $('f-d' + i).checked) };
     let err = '';
     if (!h.name) err = '목표 이름을 써 주세요.';
@@ -685,7 +690,7 @@ function readForm() {
     return { f: h, err };
   }
   const f = {
-    name: v('f-name'), tag, grp, color: col ? +col.value : 0, unit, uword: unit === 'count' ? (v('f-uword') || '개') : '',
+    name: v('f-name'), tag, grp, color: col ? (isHex(col.value) ? col.value : +col.value) : 0, unit, uword: unit === 'count' ? (v('f-uword') || '개') : '',
     from: parseInt(v('f-from')), to: parseInt(v('f-to')),
     start: $('f-start').value, end: $('f-end').value,
     days: [0, 1, 2, 3, 4, 5, 6].filter(i => $('f-d' + i).checked), fixed: (document.querySelector('input[name=f-fx]:checked') || {}).value === '1',
@@ -856,17 +861,6 @@ function download(name, text, type) {
   a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
-function ics(b) {
-  const d8 = s => s.replace(/-/g, ''), now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const txt = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
-  const ev = P.schedule(b, today).filter(x => !x.done).map(x => [
-    'BEGIN:VEVENT', `UID:${b.id}-${x.ci}-${d8(x.date)}@easy-replan`, `DTSTAMP:${now}`,
-    `DTSTART;VALUE=DATE:${d8(x.date)}`, `DTEND;VALUE=DATE:${d8(P.add(x.date, 1))}`,
-    `SUMMARY:${txt(b.name + ' · ' + P.labelR(b, x.r))}`, 'TRANSP:TRANSPARENT', 'END:VEVENT'].join('\r\n'));
-  if (!ev.length) { toast('내보낼 남은 일정이 없어요.'); return; }
-  download(`${b.name.replace(/[\\/:*?"<>|]/g, '_')}.ics`, ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Easy Re-Plan//KO', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
-  toast(`남은 일정 ${ev.length}개를 내보냈어요. 일정이 다시 짜이면 새로 내보내 주세요.`);
-}
 
 async function backupOn() {
   const tok = $('bk-tok').value, repo = $('bk-repo').value;
@@ -881,8 +875,102 @@ async function backupOn() {
   } catch (e) { $('bk-err').textContent = e.message; }
 }
 
+// ---------- 알림 (기기마다 따로 저장, 백업에 안 들어감) ----------
+const NKEY = 'replan-planner.noti';
+const NMSG = '이지리플랜입니다. 어플의 오늘메뉴를 확인해주세요';
+const Noti = {
+  cfg: Object.assign({ on: false, time: '08:00', days: [0, 1, 2, 3, 4, 5, 6], every: 0, count: 2, skip: true }, (() => { try { return JSON.parse(localStorage.getItem(NKEY)) || {}; } catch (_) { return {}; } })()),
+  put() { try { localStorage.setItem(NKEY, JSON.stringify(this.cfg)); } catch (_) {} },
+  ln() { const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null; if (C.isPluginAvailable && !C.isPluginAvailable('LocalNotifications')) return null; return (C.Plugins && C.Plugins.LocalNotifications) || (C.registerPlugin && C.registerPlugin('LocalNotifications')); },
+  native() { return !!this.ln(); },
+  // 그날 할 일(분량형 몫·습관·개별 일정)이 있는지
+  busy(d) {
+    if (S.events.some(e => !e.done && evOn(e, d))) return true;
+    return S.books.some(b => isH(b) ? (b.start <= d && d <= b.end && hDue(b, d) && !(b.log || {})[d])
+      : !b.done && P.schedule(b, today).some(x => x.date === d && !x.done && x.n));
+  },
+  times(d) { // 그날 울릴 시각들
+    const [h, m] = this.cfg.time.split(':').map(Number), base = P.parse(d); base.setHours(h, m, 0, 0);
+    const n = this.cfg.every ? Math.max(1, this.cfg.count | 0) : 1;
+    return Array.from({ length: n }, (_, i) => new Date(base.getTime() + i * this.cfg.every * 60000));
+  },
+  async ask() { const L = this.ln(); if (!L) return false;
+    let p = await L.checkPermissions(); if (p.display !== 'granted') p = await L.requestPermissions();
+    return p.display === 'granted'; },
+  async plan() { // 앞으로 30일 알림을 다시 잡음
+    const L = this.ln(); if (!L) return;
+    try {
+      const pend = await L.getPending(); const mine = (pend.notifications || []).filter(x => x.id >= 5000 && x.id < 9000);
+      if (mine.length) await L.cancel({ notifications: mine.map(x => ({ id: x.id })) });
+      if (!this.cfg.on) return;
+      const now = Date.now(), list = [];
+      for (let k = 0; k < 30; k++) { const d = P.add(today, k), dw = P.parse(d).getDay();
+        if (!this.cfg.days.includes(dw) || (this.cfg.skip && !this.busy(d))) continue;
+        this.times(d).forEach((t, i) => { if (t.getTime() > now + 30000) list.push({ id: 5000 + k * 10 + i, title: '이지리플랜', body: NMSG, schedule: { at: t, allowWhileIdle: true }, channelId: 'today' }); });
+      }
+      if (list.length) await L.schedule({ notifications: list });
+      this.next = list.length ? list[0].schedule.at : null;
+      const e = $('n-next'); if (e) e.textContent = this.nextText();
+    } catch (err) { console.warn('알림 예약 실패', err); }
+  },
+  nextText() { if (!this.cfg.on) return '꺼져 있어요.'; if (!this.native()) return '알림은 안드로이드 앱에서 울려요.'; const t = this.next; if (!t) return '앞으로 30일 안에 울릴 알림이 없어요.';
+    const ds = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    return `다음 알림: ${ds === today ? '오늘' : mdw(ds)} ${t.getHours() < 12 ? '오전' : '오후'} ${t.getHours() % 12 || 12}:${String(t.getMinutes()).padStart(2, '0')}`; },
+  async test() { const L = this.ln();
+    if (L) { if (!(await this.ask())) { toast('알림 권한이 꺼져 있어요. 휴대폰 설정 › 앱 › 이지리플랜 › 알림에서 켜 주세요.'); return; }
+      await L.schedule({ notifications: [{ id: 9001, title: '이지리플랜', body: NMSG, schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true }, channelId: 'today' }] }); toast('3초 뒤에 알림이 와요.'); return; }
+    toast(NMSG);
+  },
+  async init() { const L = this.ln(); if (!L) return;
+    try { await L.createChannel({ id: 'today', name: '오늘 할 일', description: '오늘 할 일을 알려 줘요', importance: 4, visibility: 1 }); } catch (_) {}
+    try { L.addListener('localNotificationActionPerformed', () => { if (view !== 'today') { view = 'today'; render(); } }); } catch (_) {}
+    this.plan();
+  }
+};
+let notiT = 0; const notiLater = () => { clearTimeout(notiT); notiT = setTimeout(() => Noti.plan(), 1500); };
+function notiCard() {
+  const c = Noti.cfg, nat = Noti.native();
+  const ev = [[0, '안 함'], [10, '10분마다'], [30, '30분마다'], [60, '1시간마다'], [120, '2시간마다'], [180, '3시간마다']];
+  return `<div class="card box noti">
+    <div class="sw-row"><div><h3 class="sh" style="margin:0">오늘 할 일 알림</h3><p class="small" style="margin:2px 0 0">"${NMSG}"</p></div>
+    <label class="sw"><input type="checkbox" id="n-on" ${c.on ? 'checked' : ''} aria-label="오늘 할 일 알림 켜기"><span></span></label></div>
+    <div class="nset${c.on ? '' : ' off'}">
+      <div class="two"><div><label for="n-time">알림 시각</label><input id="n-time" type="time" value="${esc(c.time)}"></div>
+      <div><label for="n-every">반복 알림</label><select id="n-every">${ev.map(([v, t]) => `<option value="${v}" ${(c.every | 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+      <div id="n-cw" ${c.every ? '' : 'hidden'}><label for="n-count">하루 최대 횟수</label><select id="n-count">${[2, 3, 4, 5, 6].map(v => `<option value="${v}" ${(c.count | 0) === v ? 'selected' : ''}>${v}번</option>`).join('')}</select></div>
+      <label>울리는 요일</label>
+      <div class="days">${WEEK.map(i => `<label><input type="checkbox" class="n-day" value="${i}" ${c.days.includes(i) ? 'checked' : ''}><span>${DOW[i]}</span></label>`).join('')}</div>
+      <label class="ncb"><input type="checkbox" id="n-skip" ${c.skip ? 'checked' : ''}> 할 일이 없는 날은 알리지 않기</label>
+      <p class="small" id="n-next">${esc(Noti.nextText())}</p>
+      <div class="btns"><button class="btn ghost sm" id="n-test">알림 미리 받아 보기</button></div>
+      ${nat ? '' : '<p class="small">지금은 웹에서 보고 있어요. 실제 알림은 안드로이드 앱에서만 울려요.</p>'}
+    </div></div>`;
+}
+async function notiSave(turnOn) {
+  const c = Noti.cfg, q = id => document.getElementById(id);
+  if (q('n-time')) { c.time = q('n-time').value || '08:00'; c.every = +q('n-every').value; c.count = +q('n-count').value; c.skip = q('n-skip').checked;
+    const ds = [...document.querySelectorAll('.n-day:checked')].map(x => +x.value); c.days = ds.length ? ds : c.days; }
+  if (turnOn !== undefined) c.on = turnOn;
+  if (c.on && turnOn && Noti.native() && !(await Noti.ask())) { c.on = false; toast('알림 권한이 꺼져 있어요. 휴대폰 설정 › 앱 › 이지리플랜 › 알림에서 켜 주세요.'); }
+  Noti.put(); await Noti.plan();
+  const w = document.querySelector('.nset'); if (w) w.classList.toggle('off', !c.on);
+  const cw = q('n-cw'); if (cw) cw.hidden = !c.every;
+  if (q('n-on')) q('n-on').checked = c.on;
+  const e = q('n-next'); if (e) e.textContent = Noti.nextText();
+  if (turnOn !== undefined && c.on) toast(`알림을 켰어요. ${c.time}에 알려 드릴게요.`);
+}
+
 // ---------- 입력 ----------
+document.addEventListener('input', e => {
+  if (e.target.id !== 'f-cpick') return;
+  const lb = e.target.closest('.cpick'); lb.querySelector('input[type=radio]').checked = true;
+  lb.querySelector('span').style.setProperty('--cc', e.target.value); lb.querySelector('span').classList.remove('rb');
+});
 document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'n-on') { notiSave(e.target.checked); return; }
+  if (/^n-(time|every|count|skip)$/.test(id) || e.target.classList.contains('n-day')) { notiSave(); return; }
+  if (e.target.dataset && e.target.dataset.evlink) { const ev = evt(e.target.value); if (ev) { ev.link = e.target.dataset.evlink; save(); keep(() => {}); toast(`'${ev.name}' 일정을 연결했어요.`); } return; }
   const k = e.target.dataset && e.target.dataset.rsel;
   if (k !== undefined) { if (e.target.checked) recSel.add(k); else recSel.delete(k); recAsk = false; keep(() => {}); return; }
   if (e.target.id === 'imp') {
@@ -901,6 +989,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
   const d = t.dataset;
+  if (t.id === 'n-test') { Noti.test(); return; }
   if (d.tpl !== undefined && view === 'form') { applyTpl(TPL[+d.tpl]); return; }
   if (d.q && view === 'form') { $('f-n').value = parseInt(d.q); $('f-u').value = d.q.slice(-1); $('f-n').dispatchEvent(new Event('input')); return; }
   if (d.dset !== undefined && view === 'form') { [0, 1, 2, 3, 4, 5, 6].forEach(i => $('f-d' + i).checked = d.dset.includes(String(i))); preview(); return; }
@@ -963,7 +1052,6 @@ document.addEventListener('click', e => {
   if (d.tick !== undefined) { const b = book(bookId); keep(() => { P.tick(b, today, +d.tick); save(); }); toast(b.done ? '모두 끝냈어요!' : '완료로 표시했어요.'); return; }
   if (d.untick !== undefined) { const b = book(bookId); keep(() => { P.untick(b, today, +d.untick); save(); }); toast('완료를 취소했어요.'); return; }
   if (d.edit) { editId = d.edit; go('form'); return; }
-  if (d.ics) { ics(book(d.ics)); return; }
   if (d.del) { delId = d.del; keep(() => {}); return; }
   if (d.delno) { delId = null; keep(() => {}); return; }
   if (d.delok) { S.books = S.books.filter(x => x.id !== d.delok); save(); bookId = null; go('prog'); toast('삭제했어요.'); return; }
@@ -988,7 +1076,7 @@ BK.onstatus = s => { const e = $('bk-st'); if (e) e.textContent = s; };
 load(); syncAll();
 // 며칠 만에 열었는지 (3일 이상이면 오늘 화면에 안내)
 function seen() { if (S.seen && S.seen < today && P.diff(S.seen, today) >= 3) S.back = { date: today, gap: P.diff(S.seen, today) }; if (S.seen !== today) { S.seen = today; save(); } }
-seen(); render();
+seen(); render(); Noti.init();
 if (!S.books.length && !S.records.length && BK.on()) BK.pull().then(r => {
   if (r && Array.isArray(r.books) && !S.books.length && !S.records.length) { S = { books: r.books, records: r.records || [], off: r.off || [], events: r.events || [] }; syncAll(); render(); toast('백업에서 기록을 되살렸어요.'); }
 }).catch(() => {});

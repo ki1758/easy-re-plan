@@ -9,7 +9,8 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
-    "@capacitor/core": "^9.2.0"
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0"
