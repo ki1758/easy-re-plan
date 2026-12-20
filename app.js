@@ -24,12 +24,24 @@ function fresh() {
     if ((o.rev | 0) === (S.rev | 0)) return;
     load(); today = P.today(); S.books.forEach(syncB); } catch (_) {}
 }
+// 재배치 이유: 저장할 때마다 오늘 기준 상태(오늘 몫, 예상 완료)를 적어 두고, 날이 바뀌면 비교
+function track() {
+  plans().forEach(b => { if (b.done) return; const c = P.curChunk(b, today);
+    b.track = { d: today, due: c && !c.done ? c.n : 0, pe: P.projectedEnd(b, today) || '' }; });
+}
+function whyAll() {
+  plans().forEach(b => { const t = b.track;
+    if (!t || t.d >= today || b.done) return;
+    const pe = P.projectedEnd(b, today) || '', plus = t.pe && pe ? P.diff(t.pe, pe) : 0;
+    b.why = t.due ? { date: today, from: t.d, n: t.due, plus } : null; });
+}
 function save() {
+  track();
   S.rev = (S.rev | 0) + 1;
   try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; }
   BK.schedule(S);
 }
-function syncAll() { today = P.today(); S.books.forEach(syncB); P.archive(S, today); hArchive(); save(); }
+function syncAll() { today = P.today(); S.books.forEach(syncB); whyAll(); P.archive(S, today); hArchive(); save(); }
 function toast(t, act, fn) { const e = $('toast'); e.textContent = t; e.style.display = 'flex';
   if (act) { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = act; bt.onclick = () => { e.style.display = 'none'; fn(); }; e.append(bt); }
   clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', act ? 7000 : 2600); }
@@ -92,7 +104,9 @@ function hStat(b) {
   return { total: all.length, done, missed, left: all.filter(d => d > today || (d === today && !log[d])).length, streak, unit: '일', recent: r7.length ? `최근 7일 ${r7d}/${r7.length}` : '', rate: done + missed ? Math.round(done / (done + missed) * 100) : 0 };
 }
 const hMode = b => b.freq ? `주 ${b.freq}회` : daysText(b.days);
-const syncB = b => { if (!isH(b)) { b.off = offs().slice(); P.sync(b, today); } };
+const skips = b => (b.skip || []).filter(d => d >= today);
+const offOf = b => offs().concat(skips(b));
+const syncB = b => { if (!isH(b)) { b.skip = skips(b); b.off = offOf(b); P.sync(b, today); } };
 // 기간이 끝난 습관은 다음 날 기록으로 옮김
 function hArchive() {
   S.books = S.books.filter(b => {
@@ -115,7 +129,7 @@ const unitName = x => x.unit === 'count' ? (x.uword || '개') : '쪽';
 const warnText = w => w === 'over' ? '마감일이 지났어요. 새 마감을 정해 주세요.' : w === 'cap' ? '하루 최대 분량으로는 마감 안에 다 못 해요.' : '하루 분량이 처음 계획의 2배를 넘었어요.';
 const extBase = b => b.end > today ? b.end : today;
 const fixBtns = b => { const need = P.needEnd(b, today), w1 = P.preview(b, today, P.add(extBase(b), 7)), uw = esc(P.unitWord(b));
-  return `<span class="btns fix"><button class="btn sm" data-endto="${esc(b.id)}|${need}">원래 속도로: 마감 ${mdw(need)}</button><button class="btn ghost sm" data-endto="${esc(b.id)}|${P.add(extBase(b), 7)}">1주 늘리기 · 하루 최대 ${w1.max}${uw}</button><button class="btn ghost sm" data-unfix="${esc(b.id)}">마감 유동으로 바꾸기</button><button class="btn ghost sm" data-edit="${esc(b.id)}">요일·계획 수정</button></span>`; };
+  return `<span class="btns fix"><button class="btn sm" data-endto="${esc(b.id)}|${need}">원래 속도로: 마감 ${mdw(need)}</button><button class="btn ghost sm" data-endto="${esc(b.id)}|${P.add(extBase(b), 7)}">1주 늘리기 · 하루 최대 ${w1.max}${uw}</button><button class="btn ghost sm" data-unfix="${esc(b.id)}">밀리면 마감 연장으로 바꾸기</button><button class="btn ghost sm" data-edit="${esc(b.id)}">요일·계획 수정</button></span>`; };
 function warnBox(only) {
   return plans().filter(b => !only || b.id === only).map(b => [b, P.warn(b, today)]).filter(x => x[1]).map(([b, w]) =>
     `<div class="alert"><b>${esc(b.name)}</b> · ${warnText(w)}${fixBtns(b)}</div>`).join('');
@@ -174,10 +188,17 @@ function endInfo(b) {
   if (w === 'over') return { txt: '<span class="late">마감 지남</span>', plus: null };
   if (!pe) return { txt: '-', plus: null };
   const plus = P.diff(planLast(b), pe);
-  return { pe, plus, txt: `${dlabel(pe)} ${plus > 0 ? `<span class="late">+${plus}일</span>` : plus < 0 ? `<span class="fast">${-plus}일 빠름</span>` : '<span class="small">계획대로</span>'}` };
+  return { pe, plus, txt: `${dlabel(pe)} ${plus > 0 ? `<span class="late">처음 계획보다 ${plus}일 늦음</span>` : plus < 0 ? `<span class="fast">처음 계획보다 ${-plus}일 빠름</span>` : '<span class="small">계획대로</span>'}` };
 }
 
 // ---------- 오늘 ----------
+function whyLine(b) {
+  const w = b.why;
+  if (!w || w.date !== today || !w.n) return '';
+  const uw = esc(P.unitWord(b)), when = P.diff(w.from, today) === 1 ? '어제' : mdw(w.from);
+  const tail = b.fixed ? '남은 날에 나눠 넣었어요' : w.plus > 0 ? `뒤로 옮겨서 완료일이 ${w.plus}일 늦어졌어요` : '뒤로 옮겼어요';
+  return `<span class="why">↻ ${when} 못 한 몫(${w.n}${uw})을 ${tail}</span>`;
+}
 function vToday() {
   const hs = S.books.filter(b => isH(b) && hDue(b, today));
   const isDone = b => isH(b) ? !!(b.log || {})[today] : !!P.curChunk(b, today).done;
@@ -196,17 +217,24 @@ function vToday() {
       <button class="chk${on ? ' on' : ''}" data-hb="${esc(b.id)}" aria-pressed="${on}" aria-label="${esc(b.name)} ${on ? '했음 취소' : '했어요'}">${CHECK}</button></div>`; }
     const c = P.curChunk(b, today);
     return `<div class="card task${c.done ? ' done' : ''}" style="${cc(b)}">
-      <div class="body">${nameBtn(b)}${tagHtml(b)}<span class="amt"><b>${esc(P.labelR(b, c.r))}</b></span></div>
+      <div class="body">${nameBtn(b)}${tagHtml(b)}<span class="amt"><b>${esc(P.labelR(b, c.r))}</b>${c.done ? '' : `<button class="link skip" data-skip="${esc(b.id)}">오늘은 건너뛰기</button>`}</span>${whyLine(b)}</div>
       <button class="chk${c.done ? ' on' : ''}" data-done="${esc(b.id)}" aria-pressed="${!!c.done}" aria-label="${esc(b.name)} ${c.done ? '완료 취소' : '완료'}">${CHECK}</button>
     </div>`;
   }).join('');
   let note = '';
   if (!list.length) note = S.books.length
     ? `<div class="card empty"><b>오늘은 일정이 없어요</b>${isOff(today) ? '쉬는 날로 정한 날이에요.' : '쉬는 날이에요.'} 이번 주 일정은 <button class="nm" data-v="plan" style="font-weight:500;color:var(--acc)">계획</button>에서 볼 수 있어요.</div>`
-    : `<div class="card empty"><b>첫 목표를 만들어 보세요</b>책 한 권, 강의 30강, 보고서 5개처럼 분량과 마감을 넣으면<br>하루 몫으로 나눠 드려요. 오늘 못 끝낸 일은 알아서 다음 작업일로 넘겨요.<div class="btns center"><button class="btn" id="add">+ 새 목표</button></div></div>`;
-  else if (done === list.length) note = `<p class="small" style="text-align:center;margin-top:14px">오늘 몫을 모두 끝냈어요. 잘못 눌렀으면 다시 눌러 취소할 수 있어요(오늘 안에만).</p>`;
+    : `<div class="card empty guide"><b>이지리플랜은 이렇게 써요</b>
+      <ol class="steps"><li><i>1</i><span><b>분량과 마감을 넣어요</b>책 300쪽을 1월 말까지, 강의 30강을 8주 동안처럼요.</span></li>
+      <li><i>2</i><span><b>하루 몫으로 나눠 드려요</b>고른 요일에만 나눠서, 오늘 할 것만 이 화면에 보여요.</span></li>
+      <li><i>3</i><span><b>못 한 몫은 알아서 옮겨요</b>자정이 지나면 다음 작업일로 넘기고, 왜 바뀌었는지 카드에 적어 드려요.</span></li></ol>
+      <p class="small">새벽 기상처럼 그날 했는지만 체크하는 <strong>습관</strong>도 올릴 수 있어요.</p>
+      <div class="btns center"><button class="btn" id="add">+ 첫 목표 만들기</button></div></div>`;
+  const sk = plans().filter(b => (b.skip || []).includes(today));
+  const skipNote = sk.length ? `<p class="skipped small">오늘 건너뛴 목표: ${sk.map(b => `${esc(b.name)} <button class="link" data-unskip="${esc(b.id)}">되돌리기</button>`).join(' · ')}</p>` : '';
+  if (list.length && done === list.length) note = `<p class="small" style="text-align:center;margin-top:14px">오늘 몫을 모두 끝냈어요. 잘못 눌렀으면 다시 눌러 취소할 수 있어요(오늘 안에만).</p>`;
   return `<div class="day-hd"><div><h1>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일</h1><div class="clock" id="clock">${clock()}</div></div>${ring}</div>`
-    + noticeBox(notices(true)) + rows + note;
+    + noticeBox(notices(true)) + rows + note + skipNote;
 }
 
 // ---------- 이번 주 ----------
@@ -248,7 +276,7 @@ function vWeek() {
 // ---------- 계획 ----------
 function vPlan() {
   const rows = S.books.map(b => {
-    const what = isH(b) ? `습관 · ${hMode(b)}${b.goal ? ' · ' + esc(b.goal) : ''}` : `${P.total(b)}${esc(P.unitWord(b))} · ${daysText(b.days)} · ${b.fixed ? '마감 고정' : '마감 유동'}`;
+    const what = isH(b) ? `습관 · ${hMode(b)}${b.goal ? ' · ' + esc(b.goal) : ''}` : `${P.total(b)}${esc(P.unitWord(b))} · ${daysText(b.days)} · ${b.fixed ? '마감 지키기' : '밀리면 마감 연장'}`;
     return `<div class="prow" style="${cc(b)}"><span class="dot"></span><span class="t">${nameBtn(b)}${tagHtml(b)}<small>${what} · ${mdw(b.start)} ~ ${mdw(b.end)}</small></span><button class="btn ghost sm" data-edit="${esc(b.id)}">수정</button></div>`;
   }).join('');
   return `<div class="day-hd"><h1>계획</h1><button class="btn" id="add">+ 새 목표</button></div>
@@ -268,7 +296,7 @@ function vGoals() {
     return `<div class="card goal" style="${cc(b)}">
       <div class="top"><div>${nameBtn(b)}${tagHtml(b)}</div><span class="pct">${pct}%</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="meta"><span>${dd}/${T}${esc(P.unitWord(b))}</span><span>${daysText(b.days)} · ${b.fixed ? '마감 고정' : '마감 유동'}</span><span>예상 완료 ${e.txt}</span></div>
+      <div class="meta"><span>${dd}/${T}${esc(P.unitWord(b))}</span><span>${daysText(b.days)} · ${b.fixed ? '마감 지키기' : '밀리면 마감 연장'}</span><span>예상 완료 ${e.txt}</span></div>
     </div>`;
   }).join('');
   return `<div class="day-hd"><h1>진도 <small class="small" style="font-weight:400">${S.books.length}개 진행 중</small></h1></div>${noticeBox(notices(false))}
@@ -287,7 +315,7 @@ function vSet() {
   return `<h2>설정</h2>
   <div class="card box">
     <h3 class="sh">쉬는 날 · 휴가</h3>
-    <p class="small">야근·출장·휴가처럼 못 하는 날을 정하면, 분량형은 그날 몫을 다른 작업일로 옮겨요(마감 고정이면 남은 날에 다시 나눔). 습관형은 그날을 세지 않아요. 하루씩은 <button class="nm link2" data-v="plan">계획</button>의 이번 주 일정에서도 정할 수 있어요.</p>
+    <p class="small">야근·출장·휴가처럼 못 하는 날을 정하면, 분량형은 그날 몫을 다른 작업일로 옮겨요('마감 지키기'면 남은 날에 다시 나눔). 습관형은 그날을 세지 않아요. 하루씩은 <button class="nm link2" data-v="plan">계획</button>의 이번 주 일정에서도 정할 수 있어요.</p>
     <div class="two"><div><label for="o-from">시작</label><input id="o-from" type="date" value="${today}"></div><div><label for="o-to">끝</label><input id="o-to" type="date" value="${today}"></div></div>
     <div class="btns"><button class="btn sm" id="o-add">쉬는 날 추가</button></div>
     ${rg.length ? `<ul class="offl">${rg.map(([x, z]) => `<li><span>${x === z ? dlabel(x) : `${dlabel(x)} ~ ${dlabel(z)} (${P.diff(x, z) + 1}일)`}</span><button class="btn ghost sm" data-offdel="${x}|${z}">삭제</button></li>`).join('')}</ul>` : '<p class="small">앞으로 정해 둔 쉬는 날이 없어요.</p>'}
@@ -312,7 +340,7 @@ function vSet() {
 // 쉬는 날을 바꾸고 모든 분량형 계획에 반영
 function setOffs(list) {
   S.off = [...new Set(list)].filter(d => d >= P.add(today, -60)).sort(); // 오래된 것은 정리
-  plans().forEach(b => P.setOff(b, S.off, today));
+  plans().forEach(b => P.setOff(b, offOf(b), today));
   save();
 }
 
@@ -390,14 +418,14 @@ function vBook() {
     ${w ? warnBox(b.id) : ''}
     <div class="stats"><div class="card"><b>${pct}%</b><span>${dd}/${T}${esc(P.unitWord(b))}</span></div>
       <div class="card"><b>${plan.length}일</b><span>남은 작업일</span></div>
-      <div class="card"><b>${e.pe ? mdw(e.pe) : '-'}</b><span>${e.plus > 0 ? `<span class="late">처음보다 +${e.plus}일</span>` : e.plus < 0 ? `<span class="fast">${-e.plus}일 빠름</span>` : '예상 완료'}</span></div></div>
+      <div class="card"><b>${e.pe ? mdw(e.pe) : '-'}</b><span>${e.plus > 0 ? `<span class="late">처음 계획보다 ${e.plus}일 늦음</span>` : e.plus < 0 ? `<span class="fast">처음 계획보다 ${-e.plus}일 빠름</span>` : '예상 완료'}</span></div></div>
     <div class="card box" style="${cc(b)}">
       <div class="bar" style="margin-top:0"><i style="width:${pct}%"></i></div>
       <dl class="kv">
         <dt>범위</dt><dd>${esc(P.label(b, b.from, b.to))}</dd>
         <dt>작업 요일</dt><dd>${daysText(b.days)}${b.wt ? ' · 비율 ' + WEEK.filter(i => b.days.includes(i) && b.wt[i]).map(i => DOW[i] + '×' + b.wt[i]).join(' ') : ''}</dd>
         ${b.cap ? `<dt>하루 최대</dt><dd>${b.cap}${esc(P.unitWord(b))}</dd>` : ''}
-        <dt>마감</dt><dd>${b.fixed ? '고정 · ' + dlabel(b.end) + '까지' : '유동 (밀리면 뒤로 늘어남)'}</dd>
+        <dt>마감</dt><dd>${b.fixed ? '지키기 · ' + dlabel(b.end) + '까지' : '밀리면 연장 (하루 몫 그대로)'}</dd>
         <dt>시작일</dt><dd>${dlabel(b.start)}</dd>
         <dt>처음 계획</dt><dd>${dlabel(planLast(b))} 완료${b.edits ? ` · 수정 ${b.edits}번` : ''}</dd>
       </dl>
@@ -484,8 +512,8 @@ function vForm() {
     <div class="quick tpl">${TPL.map((t, i) => `<button type="button" class="btn ghost sm${t.k === 'habit' ? ' hb' : ''}" data-tpl="${i}">${esc(t.name)}</button>`).join('')}</div>`}
     <label>종류</label>
     <div class="seg" role="radiogroup" aria-label="목표 종류">
-      <label><input type="radio" name="f-kind" value="plan" ${isH(f) ? '' : 'checked'} ${b ? 'disabled' : ''}><span><b>분량형</b><small>책 300쪽, 강의 30강처럼 나눠서 하기. 못 하면 다음 날로 밀림</small></span></label>
-      <label><input type="radio" name="f-kind" value="habit" ${isH(f) ? 'checked' : ''} ${b ? 'disabled' : ''}><span><b>습관형</b><small>새벽 기상·계단 오르기처럼 그날 했는지만. 밀리지 않음</small></span></label>
+      <label><input type="radio" name="f-kind" value="plan" ${isH(f) ? '' : 'checked'} ${b ? 'disabled' : ''}><span><b>분량형</b><small>끝내야 할 양이 있을 때. 책 300쪽, 강의 30강. 못 한 몫은 다음 작업일로 넘어가요</small></span></label>
+      <label><input type="radio" name="f-kind" value="habit" ${isH(f) ? 'checked' : ''} ${b ? 'disabled' : ''}><span><b>습관형</b><small>반복하는 게 목적일 때. 새벽 기상, 운동. 그날 했는지만 체크하고 넘기지 않아요</small></span></label>
     </div>
     <label for="f-name">목표 이름</label><input id="f-name" value="${esc(f.name)}" placeholder="예: 정보처리기사 필기, 클린 코드 읽기, 분기 보고서">
     <div id="f-hwrap"><label for="f-goal">하루 목표 (선택)</label><input id="f-goal" value="${esc(f.goal || '')}" placeholder="예: 6시 전 기상, 10층, 물 2L" maxlength="20">
@@ -530,8 +558,11 @@ function vForm() {
       <input id="f-cap" type="number" inputmode="numeric" min="1" value="${esc(f.cap || '')}" placeholder="비우면 제한 없음 · 예: 30">
       <p class="small" style="margin:6px 0 0">밀려도 하루에 이보다 많이 배정하지 않아요. 넘치는 분량은 다음 작업일로 가요.</p>
     </div>
-    <label class="check" id="f-fwrap"><input type="checkbox" id="f-fixed" ${f.fixed ? 'checked' : ''}>
-      <span><b>마감 고정</b><br><span class="small">켜면 밀려도 마감일은 그대로, 남은 날의 하루 몫이 늘어나요(2배가 넘으면 알려 드려요). 끄면 하루 몫은 그대로, 밀린 만큼 마감이 뒤로 늘어나요.</span></span></label>
+    <div id="f-fwrap"><label>밀렸을 때</label>
+    <div class="seg" role="radiogroup" aria-label="밀렸을 때">
+      <label><input type="radio" name="f-fx" value="0" ${f.fixed ? '' : 'checked'}><span><b>밀리면 마감 연장</b><small>하루 몫은 그대로, 끝나는 날이 늦어져요</small></span></label>
+      <label><input type="radio" name="f-fx" value="1" ${f.fixed ? 'checked' : ''}><span><b>마감 지키기</b><small>마감은 그대로, 남은 날의 하루 몫이 늘어요(2배 넘으면 알림)</small></span></label>
+    </div></div>
     <div class="two"><div><label for="f-tag">분류</label><input id="f-tag" value="${esc(f.tag || '')}" placeholder="업무 · 자격증 · 독서" maxlength="12"></div>
       <div><label>색</label><div class="colors">${Array.from({ length: COLORS }, (_, i) => `<label><input type="radio" name="f-color" value="${i}" ${((f.color | 0) % COLORS) === i ? 'checked' : ''} aria-label="색 ${i + 1}"><span style="--cc:var(--c${i})"></span></label>`).join('')}</div></div></div>
     </details>
@@ -561,7 +592,7 @@ function readForm() {
     name: v('f-name'), tag: v('f-tag'), color: col ? +col.value : 0, unit, uword: unit === 'count' ? (v('f-uword') || '개') : '',
     from: parseInt(v('f-from')), to: parseInt(v('f-to')),
     start: $('f-start').value, end: $('f-end').value,
-    days: [0, 1, 2, 3, 4, 5, 6].filter(i => $('f-d' + i).checked), fixed: $('f-fixed').checked,
+    days: [0, 1, 2, 3, 4, 5, 6].filter(i => $('f-d' + i).checked), fixed: (document.querySelector('input[name=f-fx]:checked') || {}).value === '1',
     units: unit === 'unit' ? parseInt(v('f-units')) || 0 : 0,
     starts: unit === 'unit' && v('f-starts') ? v('f-starts').split(/[,\s]+/).map(Number).filter(n => n > 0).sort((a, z) => a - z) : null,
     cap: Math.max(0, parseInt(v('f-cap')) || 0), wt: null
@@ -602,7 +633,7 @@ function preview() {
   const d = WEEK.filter(i => $('f-d' + i).checked);
   $('f-dsum').innerHTML = d.length ? `작업 요일: <b>${daysText(d)}</b> (주 ${d.length}일)` : '<b class="no">작업 요일을 하나 이상 골라 주세요</b>';
   WEEK.forEach(i => $('f-wl' + i).style.display = d.includes(i) ? '' : 'none');
-  $('f-msum').innerHTML = `${d.length ? daysText(d) : '요일 없음'} · 마감 ${f.fixed ? '고정' : '유동'}${f.wt ? ' · 요일별 비율' : ''}${f.cap ? ` · 하루 최대 ${f.cap}` : ''}${tg(f.tag)}`;
+  $('f-msum').innerHTML = `${d.length ? daysText(d) : '요일 없음'} · ${f.fixed ? '마감 지키기' : '밀리면 마감 연장'}${f.wt ? ' · 요일별 비율' : ''}${f.cap ? ` · 하루 최대 ${f.cap}` : ''}${tg(f.tag)}`;
   const pre = $('f-pre');
   if (err) { pre.textContent = '내용을 채우면 하루 몫을 계산해 드려요.'; return; }
   const b = book(editId);
@@ -795,11 +826,16 @@ document.addEventListener('click', e => {
     keep(() => setOffs(offs().concat(add))); toast(`쉬는 날 ${add.length}일을 추가했어요. 일정을 다시 짰어요.`); return; }
   if (d.endto) { const [id, to] = d.endto.split('|'), b = book(id); if (!b || !to) return; keep(() => { b.end = to; P.replan(b, today, true); syncB(b); b.edits = (b.edits | 0) + 1; save(); });
     toast(`마감을 ${dlabel(b.end)}로 바꿨어요. 하루 몫을 다시 나눴어요.`); return; }
+  if (d.skip || d.unskip) { const id = d.skip || d.unskip, b = book(id); if (!b) return;
+    const on = !!d.skip;
+    keep(() => { b.skip = on ? skips(b).concat(today) : skips(b).filter(x => x !== today); P.setOff(b, offOf(b), today); save(); });
+    if (on) toast(`오늘은 건너뛰었어요. ${b.fixed ? '남은 날에 나눠 넣었어요.' : '다음 작업일로 옮겼어요.'}`, '되돌리기', () => { const bb = book(id); if (!bb) return; keep(() => { bb.skip = skips(bb).filter(x => x !== today); P.setOff(bb, offOf(bb), today); save(); }); });
+    return; }
   if (d.note) { noteI++; keep(() => {}); return; }
   if (d.nag) { S.nagSkip = today; noteI = 0; keep(() => save()); return; }
   if (d.sched) { schedAll = !schedAll; keep(() => {}); return; }
   if (d.backok) { if (S.back) S.back.closed = true; keep(() => save()); return; }
-  if (d.unfix) { const b = book(d.unfix); if (!b) return; keep(() => { b.fixed = false; syncB(b); save(); }); toast('마감 유동으로 바꿨어요. 밀리면 끝나는 날이 늦어져요.'); return; }
+  if (d.unfix) { const b = book(d.unfix); if (!b) return; keep(() => { b.fixed = false; syncB(b); save(); }); toast('밀리면 마감 연장으로 바꿨어요. 하루 몫은 그대로, 끝나는 날이 늦어져요.'); return; }
   if (d.book) { bookId = d.book; calYM = null; schedAll = false; go('book'); return; }
   if (d.cal) { calYM = d.cal; keep(() => {}); return; }
   if (d.tick !== undefined) { const b = book(bookId); keep(() => { P.tick(b, today, +d.tick); save(); }); toast(b.done ? '모두 끝냈어요!' : '완료로 표시했어요.'); return; }
