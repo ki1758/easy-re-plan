@@ -301,12 +301,13 @@ function vToday() {
   };
   const pl = list.filter(b => !isH(b)), hl = list.filter(isH), ev = todayEv();
   const evN = EVR(today, P.add(today, 7)).filter(e => evOn(e, today) || (e.date > today && P.diff(today, e.date) <= 7)).length;
-  // 2개까지는 늘 펼침, 3개부터 접을 수 있고 처음엔 접힘
+  // 2개까지는 늘 펼침, 3개부터 접을 수 있고 처음엔 접힘. 오늘 일정이 있는 개별 일정 묶음은 접지 않음(오늘 할 일이 가려지지 않게)
+  const evShow = EVR(today, today).some(e => evOn(e, today)) ? Math.min(evN, 2) : evN;
   const sec = (k, title, n, sub, body) => !n ? '' : n < 3 ? `<section class="tsec"><h3 class="foldh plainh">${title}${sub ? ` <small>${sub}</small>` : ''}</h3>${body}</section>`
     : `<section class="tsec">${foldH(k, title, sub, 0, 'h3')}${isOpen(k) ? body : ''}</section>`;
-  const fk = [['t:e', evN], ['t:h', hl.length], ['t:p', pl.length]].filter(x => x[1] >= 3).map(([k]) => [k]);
+  const fk = [['t:e', evShow], ['t:h', hl.length], ['t:p', pl.length]].filter(x => x[1] >= 3).map(([k]) => [k]);
   const rows = list.length || ev ? (fk.length ? foldAll('today', fk) : '')
-    + sec('t:e', '개별 일정', evN, '오늘·다가오는 일정', ev)
+    + sec('t:e', '개별 일정', evShow, '오늘·다가오는 일정', ev)
     + sec('t:h', '습관형', hl.length, `${hl.filter(isDone).length}/${hl.length}`, hl.map(row).join(''))
     + sec('t:p', '분량형', pl.length, `${pl.filter(isDone).length}/${pl.length}`, pl.map(row).join('')) : '';
   let note = '';
@@ -872,7 +873,12 @@ function render() {
     $('f-unit').value = book(editId) && !isH(book(editId)) ? book(editId).unit : 'count';
     $('form').addEventListener('submit', submit);
     $('form').addEventListener('input', preview);
-    $('form').addEventListener('change', preview);
+    let edTouched = false;
+    $('form').addEventListener('change', ev => {
+      const id = ev.target.id || '';
+      if (/^f-ed\d$/.test(id)) edTouched = true;
+      else if (id === 'f-edate' && !edTouched && $('f-edate').value) WEEK.forEach(i => { $('f-ed' + i).checked = i === P.dow($('f-edate').value); });
+      preview(); });
     // 기간(숫자 + 일/주/개월) → 마감일. 시작일을 바꿔도 다시 계산
     const byN = () => { const n = parseInt($('f-n').value); if (!(n > 0)) return; const s = $('f-start').value || today;
       $('f-end').value = P.endOf(s, n, $('f-u').value); $('f-nsum').textContent = `${dlabel(s)}부터 ${n}${{ d: '일', w: '주', m: '개월' }[$('f-u').value]} → 마감 ${dlabel($('f-end').value)}`; preview(); };
