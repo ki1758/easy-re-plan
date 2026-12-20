@@ -873,7 +873,7 @@ function render() {
     $('f-unit').value = book(editId) && !isH(book(editId)) ? book(editId).unit : 'count';
     $('form').addEventListener('submit', submit);
     $('form').addEventListener('input', preview);
-    let edTouched = false;
+    let edTouched = !!(evt(editId) && evt(editId).rep && evt(editId).rep.days); // 저장된 요일은 날짜를 바꿔도 그대로
     $('form').addEventListener('change', ev => {
       const id = ev.target.id || '';
       if (/^f-ed\d$/.test(id)) edTouched = true;
