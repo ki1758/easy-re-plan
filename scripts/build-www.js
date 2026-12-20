@@ -10,6 +10,6 @@ fs.mkdirSync(out);
 for (const f of files) {
   const src = path.join(root, f);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(out, f));
-  else console.warn('없음:', f);
+  else { console.error('빠진 파일:', f); process.exit(1); }
 }
 console.log('www/ 준비 완료');
