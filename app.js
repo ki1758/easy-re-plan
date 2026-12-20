@@ -147,7 +147,7 @@ const EVI = '<svg class="evi" viewBox="0 0 16 16" aria-hidden="true"><rect x="2"
 function evLine(e, opt = {}) {
   const g = book(e.link), past = evEnd(e) < today;
   const toEnd = opt.endBtn && g && !isH(g) && !g.done && evEnd(e) >= today && g.end !== evEnd(e);
-  return `<div class="evr${past ? ' past' : ''}${e.done ? ' done' : ''}" style="${evColor(e)}">${EVI}<span class="t"><b>${esc(e.name)}</b><small>${evWhen(e)}${opt.goal && g ? ' · ' + esc(g.name) : ''}${e.memo ? ' · ' + esc(e.memo) : ''}</small>${toEnd ? `<button class="link evend" data-evend="${esc(e.id)}">이 날을 목표 마감일로</button>` : ''}</span><span class="dd${ddCls(e)}">${evDay(e)}</span><button class="btn ghost sm" data-eedit="${esc(e.id)}">수정</button></div>`;
+  return `<div class="evr evx${past ? ' past' : ''}${e.done ? ' done' : ''}" style="${evColor(e)}">${EVI}<span class="t"><b>${esc(e.name)}</b><small>${evWhen(e)}${opt.goal && g ? ' · ' + esc(g.name) : ''}${e.memo ? ' · ' + esc(e.memo) : ''}</small>${toEnd ? `<button class="link evend" data-evend="${esc(e.id)}">이 날을 목표 마감일로</button>` : ''}</span><button class="btn ghost sm" data-eedit="${esc(e.id)}">수정</button><span class="dd${ddCls(e)}">${evDay(e)}</span></div>`;
 }
 function evSection(b) {
   const es = evOf(b.id), free = S.events.filter(e => e.link !== b.id && !e.done && evEnd(e) >= today).sort((x, y) => (x.link ? 1 : 0) - (y.link ? 1 : 0) || x.date.localeCompare(y.date));
@@ -167,7 +167,7 @@ function grouped(items, pre = '') {
   const keys = m => [...m.keys()].sort((x, y) => (x === '') - (y === '') || x.localeCompare(y));
   const cnt = m => m instanceof Map ? [...m.values()].reduce((s, v) => s + cnt(v), 0) : m.length;
   const fd = S.fold || {};
-  const head = (tag, cls, key, label, n) => `<${tag} class="${cls}"><button class="fold" data-fold="${esc(key)}" aria-expanded="${!fd[key]}"><span class="car">${fd[key] ? '▸' : '▾'}</span>${label} <small>${n}</small></button></${tag}>`;
+  const head = (tag, cls, key, label, n) => `<${tag} class="${cls}"><button class="fold" data-fold="${esc(key)}" aria-expanded="${!fd[key]}"><span class="car">${CAR(!fd[key])}</span>${label} <small>${n}</small></button></${tag}>`;
   return keys(tree).map(a => { const m2 = tree.get(a), k1 = 'a:' + pre + a;
     return `<section class="grp">${head('h3', 'g1', k1, a ? esc(a) : '분류 없음', cnt(m2))}${fd[k1] ? '' : keys(m2).map(b => { const m3 = m2.get(b), k2 = k1 + '|' + b;
       const body = keys(m3).map(c => `${c ? `<h5 class="g3">${esc(c)}</h5>` : ''}<div class="card plist">${m3.get(c).join('')}</div>`).join('');
@@ -310,8 +310,9 @@ function vToday() {
 // ---------- 이번 주 ----------
 // 접어 두는 칸: 기본은 접힘, 한 번 펼치면 기억
 // 기본 접힘인 칸은 S.fold[k]=true면 펼침, 기본 펼침인 칸(defOpen)은 S.fold[k]=true면 접힘
+const CAR = open => `<svg class="cari" viewBox="0 0 10 10" aria-hidden="true"><path d="${open ? 'M0 2h10L5 9z' : 'M2 0v10l7-5z'}" fill="currentColor"/></svg>`;
 const isOpen = (k, defOpen) => defOpen ? !(S.fold || {})[k] : !!(S.fold || {})[k];
-const foldH = (k, title, sub, defOpen, tag = 'h2') => `<${tag} class="foldh"><button class="fbtn" data-fold="${k}" aria-expanded="${isOpen(k, defOpen)}"><i aria-hidden="true">${isOpen(k, defOpen) ? '▾' : '▸'}</i>${title}</button>${sub ? ` <small>${sub}</small>` : ''}</${tag}>`;
+const foldH = (k, title, sub, defOpen, tag = 'h2') => `<${tag} class="foldh"><button class="fbtn" data-fold="${k}" aria-expanded="${isOpen(k, defOpen)}"><i aria-hidden="true">${CAR(isOpen(k, defOpen))}</i>${title}</button>${sub ? ` <small>${sub}</small>` : ''}</${tag}>`;
 // 화면별 모두 펼치기/접기: keys=[[키, 기본 펼침?], ...]
 const foldAll = (set, keys) => { keys = keys || FOLDSETS[set]; const allOpen = keys.every(([k, o]) => isOpen(k, o)); return `<p class="foldall"><button class="link" data-foldset="${set}|${allOpen ? 0 : 1}">${allOpen ? '모두 접기' : '모두 펼치기'}</button></p>`; };
 const FOLDSETS = { today: [['t:e'], ['t:h'], ['t:p']], set: [['s:n'], ['s:c'], ['s:b'], ['s:g']], plan: [['p:p'], ['p:h'], ['p:e']], prog: [['g:p', 1], ['g:h', 1]] };
@@ -375,7 +376,7 @@ function vPlan() {
   const allPast = S.events.filter(e => evEnd(e) < today && e.done).sort((x, y) => y.date.localeCompare(x.date));
   const sec = (k, title, arr, pre) => `<section class="tsec">${foldH(k, title, `${arr.length}개`, 0, 'h3')}${isOpen(k) ? (arr.length ? grouped(arr, pre) : '<p class="small">아직 없어요.</p>') : ''}</section>`;
   const rows = items.length || evItems.length ? foldAll('plan', FOLDSETS.plan) + sec('p:e', '개별 일정', evItems, 'e') + sec('p:h', '습관형', hI, 'h') + sec('p:p', '분량형', pI, 'p') : '';
-  return `<div class="day-hd"><h1>계획</h1><span class="btns" style="margin:0"><button class="btn ghost" data-evnew="1">+ 개별 일정</button><button class="btn" id="add">+ 새 목표</button></span></div>
+  return `<div class="day-hd"><h1>계획</h1><span class="btns" style="margin:0"><button class="btn" id="add">+ 새 목표</button></span></div>
   ${due.length ? `<div class="card evdue"><h3>확인 안 한 지난 일정 ${due.length}개</h3><p class="small">했으면 완료, 미뤄졌으면 날짜를 바꿔 주세요.</p>${due.map(e => `<div class="evr" style="${evColor(e)}">${EVI}<span class="t"><b>${esc(e.name)}</b><small>${evWhen(e)}${book(e.link) ? ' · ' + esc(book(e.link).name) : ''}</small></span><button class="btn sm" data-evdone="${esc(e.id)}">완료</button><button class="btn ghost sm" data-eedit="${esc(e.id)}">날짜 바꾸기</button></div>`).join('')}</div>` : ''}
   ${allPast.length ? `<p class="small" style="margin:-4px 0 8px"><button class="link" data-evpast="1">${evPast ? '끝난 일정 접기' : `끝난 일정 ${allPast.length}개 보기`}</button></p>${evPast ? `<div class="card plist">${allPast.map(e => evLine(e, { goal: 1 })).join('')}</div>` : ''}` : ''}
   ${rows ? rows : `<div class="card empty"><b>첫 목표를 만들어 보세요</b>책 한 권, 강의 30강, 보고서 5개처럼 분량과 마감을 넣으면 하루 몫으로 나눠 드려요.<br>새벽 기상·계단 오르기처럼 그날 했는지만 체크하는 습관도 올릴 수 있어요.</div>`}
