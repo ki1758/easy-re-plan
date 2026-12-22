@@ -408,80 +408,19 @@ details.more summary .small{font-size:13px;font-weight:500;color:var(--sub)}
 /* v26: 달력 공휴일 이름 */
 .cday .hn{display:block;text-decoration:none;font-size:9.5px;line-height:1.15;letter-spacing:-.6px;margin:1px -2px 0;color:var(--hol);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
 .hlist{display:flex;flex-wrap:wrap;gap:2px 14px;margin:12px 0 0;font-size:13px;color:var(--sub)}.hlist b{color:var(--hol);font-weight:600}
-/* v26: 노트 스타일. 처음 만든 공부 앱의 '학습지' 디자인(줄노트·빨간 세로줄·손글씨·검은 테두리)을 옮김 */
-@font-face{font-family:Gaegu;font-weight:700;font-display:swap;src:url(fonts/gaegu-bold.woff2) format("woff2")}
+/* v26: 노트 스타일. 처음 만든 공부 앱 '학습지'의 줄노트 배경과 글씨체만 가져옴. 칸·버튼·색·크기는 기본 스타일 그대로(사용자 지정) */
+@font-face{font-family:Gaegu;font-weight:700;font-display:swap;size-adjust:118%;src:url(fonts/gaegu-bold.woff2) format("woff2")}
 @font-face{font-family:"Gowun Dodum";font-weight:400;font-display:swap;src:url(fonts/gowun-dodum.woff2) format("woff2")}
 @font-face{font-family:"Black Han Sans";font-weight:400;font-display:swap;src:url(fonts/black-han-sans.woff2) format("woff2")}
-:root[data-ui=note]{color-scheme:only light;
---bg:#fffdf5;--card:#fffefa;--ink:#26303a;--sub:#59636e;--faint:#707a85;--line:#c9d3dc;--soft:#eef4fa;
---acc:#2f6fd0;--acc-soft:#eef4fa;--ok:#d13a29;--ok-soft:#fff0ee;--warn:#d13a29;--warn-soft:#fff0ee;--today:#fffbd0;--sat:#2f6fd0;--hol:#d13a29;
---c0:#3b5bdb;--c1:#0c8599;--c2:#e67700;--c3:#d6336c;--c4:#2b8a3e;--c5:#5f6873;--c6:#7048e8;--c7:#e03131;--c8:#1c7ed6;--c9:#5c940d;--c10:#ae3ec9;--c11:#9c6644;
---desk:#e9eef3;--rule:#d6e6f5;--margin:#f2a29b;--hi:#fff07a;--r:8px;--sh:none;--mx:46px;--hand:Gaegu,"Gowun Dodum",sans-serif}
-[data-ui=note] body{background:var(--desk);font-family:"Gowun Dodum",system-ui,sans-serif;font-size:16px}
-[data-ui=note] .wrap,[data-ui=note] .hd{padding-left:calc(var(--mx) + 16px);background-image:linear-gradient(90deg,transparent var(--mx),var(--margin) var(--mx),var(--margin) calc(var(--mx) + 2px),transparent calc(var(--mx) + 2px))}
-[data-ui=note] .wrap{display:flow-root;min-height:100vh;background-color:var(--bg);background-image:linear-gradient(90deg,transparent var(--mx),var(--margin) var(--mx),var(--margin) calc(var(--mx) + 2px),transparent calc(var(--mx) + 2px)),repeating-linear-gradient(transparent 0 35px,var(--rule) 35px 36px);box-shadow:0 0 0 1px var(--line),0 8px 30px rgba(38,48,58,.12)}
-[data-ui=note] header{background:var(--bg);border-bottom:3px double var(--ink);backdrop-filter:none}
-[data-ui=note] .logo,[data-ui=note] h1,[data-ui=note] h2{font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-weight:400;letter-spacing:.3px}
-[data-ui=note] h2{font-size:21px}[data-ui=note] h2 small{font-family:"Gowun Dodum",sans-serif}
-[data-ui=note] .subt{font-family:var(--hand);font-weight:700;font-size:15px}
-[data-ui=note] :is(h3,h4,.nm,.g1,.g2,.btn,nav button,.badge,.ring b,.stats b,.pct,.tag,.dd,.link,.modal .big,.note .nx>b,.evr .t b,.empty b,details.more summary,.day-hd .clock,.days span,.wts label,.dsum,.okd,.offb,.steps span b){font-family:var(--hand);font-weight:700}
-[data-ui=note] h3,[data-ui=note] h3.foldh,[data-ui=note] h3.sh{font-size:20px}
-[data-ui=note] .nm{font-size:20px;line-height:1.25}[data-ui=note] table.sched .nm,[data-ui=note] .hw .t .nm{font-size:18px}
-[data-ui=note] .evr .t b{font-size:18px;line-height:1.25}
-[data-ui=note] .g1{font-size:19px}[data-ui=note] .g2{font-size:17px}[data-ui=note] .pct{font-size:19px}
-[data-ui=note] .day-hd .clock,[data-ui=note] .dsum{font-size:17px}
-[data-ui=note] .tag,[data-ui=note] .badge,[data-ui=note] .evr .dd{font-size:14px}
-[data-ui=note] .link,[data-ui=note] .offb{font-size:16px}
-[data-ui=note] .card,[data-ui=note] .note,[data-ui=note] .ring{border:2px solid var(--ink);border-radius:var(--r)}
-[data-ui=note] :is(.task,.goal){border-radius:12px;box-shadow:inset 6px 0 0 var(--cc,var(--c0)),3px 3px 0 rgba(38,48,58,.18);padding-left:18px}
-[data-ui=note] .note{box-shadow:inset 6px 0 0 var(--nc),3px 3px 0 rgba(38,48,58,.18);padding-left:18px}
-[data-ui=note] .task.done{opacity:1;background:var(--ok-soft);border-color:var(--ok)}[data-ui=note] .task.done .amt b{color:var(--sub)}
-[data-ui=note] .task .amt b{background:linear-gradient(transparent 55%,var(--hi) 55%);padding:0 2px}
-[data-ui=note] .wd.now{border-color:var(--acc)}
-[data-ui=note] .btn{border:2px solid var(--ink);border-radius:6px;font-size:17px}[data-ui=note] .btn.sm{font-size:16px}
-[data-ui=note] .btn.ghost{background:#fff;border-color:var(--ink)}[data-ui=note] .btn.red{border-color:var(--warn)}[data-ui=note] .evx .evdel{border-color:var(--warn)}
-[data-ui=note] nav button{border:2px solid var(--ink);border-radius:6px;color:var(--ink);background:var(--bg);font-size:17px}[data-ui=note] nav{gap:6px}
-[data-ui=note] nav button[aria-current=page],[data-ui=note] .gear[aria-current=page]{background:var(--ink);color:var(--bg)}
-[data-ui=note] :is(.chk,.mini){background:#fff;border-color:var(--ink);border-style:solid}
-[data-ui=note] .chk{border-width:3px;border-radius:10px}[data-ui=note] .mini{border-width:2.5px;border-radius:6px}
-[data-ui=note] :is(.chk,.mini).on{background:#fff;border-color:var(--ok)}[data-ui=note] :is(.chk,.mini).on svg{stroke:var(--ok);stroke-width:4}
-[data-ui=note] .bar{height:12px;border:1.5px solid var(--ink);background:#fff}
-[data-ui=note] .bar i{border-radius:0;background:repeating-linear-gradient(45deg,var(--cc,var(--acc)) 0 6px,color-mix(in srgb,var(--cc,var(--acc)) 75%,#fff) 6px 12px)}
-[data-ui=note] .meta .fast,[data-ui=note] .fast,[data-ui=note] .ncheck .okv{color:var(--acc)}
-[data-ui=note] :is(input,select,textarea){border:2px solid var(--ink);border-radius:6px;background:#fff}
-[data-ui=note] .days span{border:2px solid #b9c2cb;border-radius:50%;background:#fff;color:var(--faint);font-size:18px}
-[data-ui=note] .days input:checked+span{background:var(--acc);border-color:#1d4f9e;color:#fff}
-[data-ui=note] :is(.seg span,.check){border:2px solid var(--ink);border-radius:8px;background:#fff}[data-ui=note] .seg span b{font-weight:400}
-[data-ui=note] .seg span small{background:none;border:0;padding:0}
-[data-ui=note] .seg input:checked+span{border-color:var(--acc);background:var(--today);box-shadow:0 0 0 1px var(--acc)}
-[data-ui=note] .preview{background:var(--today);border:1.5px dashed var(--ink);border-radius:6px}
-[data-ui=note] details.more{border:2px solid var(--ink);border-radius:8px;background:#fff}[data-ui=note] details.more summary{font-size:20px}
-[data-ui=note] .alert{border:2px solid var(--warn);border-radius:8px}[data-ui=note] .alert.soft{border-color:var(--ink);background:#fff}
-[data-ui=note] :is(table.sched,.adj table){background:#fff}
-[data-ui=note] .card.scroll,[data-ui=note] .card.adj{padding:0;border-radius:0}
-[data-ui=note] :is(table.sched,.adj) :is(th,td){border:1px solid var(--ink)}[data-ui=note] :is(table.sched,.adj) th{background:var(--soft);color:var(--ink)}
-[data-ui=note] :is(table.sched,.adj) thead tr:first-child>*{border-top:0}[data-ui=note] :is(table.sched,.adj) tbody tr:last-child>*{border-bottom:0}
-[data-ui=note] :is(table.sched,.adj) tr>:first-child{border-left:0}[data-ui=note] :is(table.sched,.adj) tr>:last-child{border-right:0}
-[data-ui=note] tr.today td{background:var(--today)}
-[data-ui=note] .cday{background:#fff;border:1.5px solid var(--line);border-radius:6px;padding:2px 3px}
-[data-ui=note] .cday i{font-size:11px;letter-spacing:-.6px;margin:0 -1px}[data-ui=note] .grid .w{font-family:var(--hand);font-weight:700;font-size:15px}
-[data-ui=note] .cday.has{border-color:var(--acc);background:#fff}[data-ui=note] .cday.ok{border-color:var(--ok);background:var(--ok-soft)}
-[data-ui=note] .cday.offd{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,#fff 6px 12px)}
-[data-ui=note] .cday.now{outline:0}[data-ui=note] .cday.now b{align-self:flex-start;background:var(--hi);font-weight:700;padding:0 3px;border-radius:3px}
-[data-ui=note] .modal>div{background:var(--bg);border:3px solid var(--ink);border-radius:12px}[data-ui=note] .modal .big{font-size:24px}
-[data-ui=note] :is(h3 small,.g1 small,.g2 small,.fold small,summary .small){font-family:"Gowun Dodum",sans-serif;font-size:13px;font-weight:400}
-[data-ui=note] .hdays i{font-family:var(--hand);font-size:14px}
-@media(max-width:600px){
-  :root[data-ui=note]{--mx:14px}
-  [data-ui=note] .wrap,[data-ui=note] .hd{padding-left:calc(var(--mx) + 12px);padding-right:12px}
-  [data-ui=note] nav{gap:0;border-top:2px solid var(--ink);background:var(--bg)}
-  [data-ui=note] nav button{border:0;border-right:1px solid var(--line);border-radius:0;font-size:14px;background:var(--bg)}[data-ui=note] nav button:last-child{border-right:0}
-  [data-ui=note] nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
-  [data-ui=note] .subt{font-size:14px}
-  [data-ui=note] .ring b{font-size:18px}
-  [data-ui=note] .card.box{padding:14px 12px}[data-ui=note] .grid{gap:3px}
-  [data-ui=note] .btn{padding-left:12px;padding-right:12px}
-}
+:root[data-ui=note]{--bg:#fffdf5;--rule:#d6e6f5;--margin:#f2a29b;--mx:8px;--hand:Gaegu,"Gowun Dodum",sans-serif}
+@media (prefers-color-scheme:dark){:root[data-ui=note]{--bg:#1b1a17;--rule:#2a3038;--margin:#6e403c}}
+[data-ui=note] body{font-family:"Gowun Dodum",system-ui,sans-serif}
+[data-ui=note] .wrap{display:flow-root;min-height:100vh;background:linear-gradient(90deg,transparent var(--mx),var(--margin) var(--mx),var(--margin) calc(var(--mx) + 2px),transparent calc(var(--mx) + 2px)),repeating-linear-gradient(transparent 0 35px,var(--rule) 35px 36px)}
+[data-ui=note] :is(.logo,h1,h2){font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-weight:400}
+[data-ui=note] :is(h2 small,h2 .small){font-family:"Gowun Dodum",sans-serif}
+[data-ui=note] :is(h3,h4,.subt,.nm,.g1,.g2,.btn,nav button,.badge,.ring b,.stats b,.pct,.dd,.link,.modal .big,.note .nx>b,.evr .t b,.empty b,details.more summary,.days span,.offb,.steps span b){font-family:var(--hand);font-weight:700}
+[data-ui=note] :is(h3 small,.g1 small,.g2 small,.fold small,summary .small){font-family:"Gowun Dodum",sans-serif;font-weight:400}
+@media(max-width:600px){:root[data-ui=note]{--mx:5px}}
 </style>
 </head>
 <body>

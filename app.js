@@ -442,16 +442,9 @@ function catCard() {
     <label for="c-new">새 이름</label><input id="c-new" maxlength="16" placeholder="예: 자격증">
     <div class="btns"><button class="btn sm" id="c-go">바꾸기</button></div></div>`;
 }
-const applyUi = () => {
-  const note = S.ui === 'note', root = document.documentElement, was = root.dataset.ui;
-  root.dataset.ui = note ? 'note' : 'now';
-  if (was === root.dataset.ui) return;
-  // 노트는 다크 모드에서도 밝은 종이라 상태 표시줄 색도 맞춤
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.dataset.c = m.dataset.c || m.content; m.content = note ? '#fffdf5' : m.dataset.c; });
-  try { window.Capacitor.Plugins.SystemBars.setStyle({ style: note ? 'LIGHT' : 'DEFAULT' }).catch(() => {}); } catch (e) { /* 웹 */ }
-};
+const applyUi = () => { document.documentElement.dataset.ui = S.ui === 'note' ? 'note' : 'now'; };
 const uiCard = () => `<div class="card box"><p class="small" style="margin:0 0 10px">앱의 전체 모양을 고를 수 있어요. 데이터와 기능은 그대로예요.</p>
-  <div class="seg" role="radiogroup" aria-label="화면 스타일">${[['note', '노트', '줄노트에 손글씨로 쓴 느낌. 다크 모드에서도 밝은 종이예요'], ['now', '기본', '지금 쓰는 깔끔한 카드 모양']].map(([k, t, sm]) => `<label><input type="radio" name="ui" value="${k}" data-ui="${k}" ${(S.ui === 'note' ? 'note' : 'now') === k ? 'checked' : ''}><span><b>${t}</b><small>${sm}</small></span></label>`).join('')}</div></div>`;
+  <div class="seg" role="radiogroup" aria-label="화면 스타일">${[['note', '노트', '줄노트 배경에 손글씨. 나머지 모양은 기본과 같아요'], ['now', '기본', '지금 쓰는 깔끔한 카드 모양']].map(([k, t, sm]) => `<label><input type="radio" name="ui" value="${k}" data-ui="${k}" ${(S.ui === 'note' ? 'note' : 'now') === k ? 'checked' : ''}><span><b>${t}</b><small>${sm}</small></span></label>`).join('')}</div></div>`;
 function vSet() {
   const sec = (k, title, sub, html) => html ? `<section class="tsec setsec">${foldH(k, title, sub, 0, 'h3')}${isOpen(k) ? html : ''}</section>` : '';
   return `<h2>설정</h2>
