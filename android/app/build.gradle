@@ -22,6 +22,16 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // 시제품(디버그) APK 전용 서명. 빌드마다 같은 키라 지우지 않고 업데이트할 수 있음.
+    // 공개된 키이므로 스토어 출시본에는 절대 쓰지 말 것(출시본은 별도 비공개 키).
+    signingConfigs {
+        debug {
+            storeFile file('prototype-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
