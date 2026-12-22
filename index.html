@@ -405,20 +405,22 @@ details.more summary::before{content:"";flex:none;width:26px;height:26px;border-
 details.more[open] summary::before{transform:rotate(180deg)}
 details.more summary>span:first-of-type{white-space:nowrap}
 details.more summary .small{font-size:13px;font-weight:500;color:var(--sub)}
-/* v25: 노트 스타일 */
-[data-ui=note]{--bg:#f4ecd6;--card:#fffdf5;--ink:#2a2733;--sub:#6a644f;--faint:#978f76;--line:#e0d4b0;--soft:#f1e8cc;--acc:#2b5aa8;--acc-soft:#e8eefb;--today:#fff3b8;--r:4px;--sh:1px 2px 0 rgba(120,100,50,.18)}
-@media (prefers-color-scheme:dark){[data-ui=note]{--bg:#221f18;--card:#2c2820;--ink:#efe8d4;--sub:#c2b999;--faint:#948b6f;--line:#463f2e;--soft:#383225;--acc:#8fb0f2;--acc-soft:#2a3550;--today:#403818;--sh:none}}
-[data-ui=note] body{font-family:"Noto Serif KR","Nanum Myeongjo","Batang",Georgia,serif;background-color:var(--bg);background-image:repeating-linear-gradient(to bottom,transparent 0 31px,color-mix(in srgb,var(--acc) 16%,transparent) 31px 32px);background-attachment:local}
-[data-ui=note] h1,[data-ui=note] h2,[data-ui=note] h3{font-family:"Noto Serif KR","Nanum Myeongjo","Batang",Georgia,serif;letter-spacing:0}
-[data-ui=note] header{background:var(--card);border-bottom:2px solid var(--ink);backdrop-filter:none}
-[data-ui=note] .card{border:1px solid var(--line);border-left:3px solid #d8574b;background-image:repeating-linear-gradient(to bottom,transparent 0 27px,color-mix(in srgb,var(--acc) 7%,transparent) 27px 28px);background-position:0 8px}
-[data-ui=note] .card.box,[data-ui=note] .plist,[data-ui=note] .wd{box-shadow:var(--sh)}
-[data-ui=note] .btn{border-radius:3px;font-family:inherit}
-[data-ui=note] nav button{border-radius:3px}
-[data-ui=note] nav button[aria-current=page]{background:transparent;color:var(--ink);border-bottom:3px solid var(--acc);border-radius:0;font-weight:700}
-[data-ui=note] input,[data-ui=note] select,[data-ui=note] textarea{border-radius:3px;background:var(--card)}
-[data-ui=note] .cday{border-radius:2px;background:color-mix(in srgb,var(--soft) 70%,var(--card));border:1px dashed var(--line)}
-[data-ui=note] details.more{border-radius:3px}
+/* v26: 달력 공휴일 이름 */
+.cday .hn{display:block;text-decoration:none;font-size:9.5px;line-height:1.15;letter-spacing:-.6px;margin:1px -2px 0;color:var(--hol);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+.hlist{display:flex;flex-wrap:wrap;gap:2px 14px;margin:12px 0 0;font-size:13px;color:var(--sub)}.hlist b{color:var(--hol);font-weight:600}
+/* v26: 노트 스타일. 처음 만든 공부 앱 '학습지'의 줄노트 배경과 글씨체만 가져옴. 칸·버튼·색·크기는 기본 스타일 그대로(사용자 지정) */
+@font-face{font-family:Gaegu;font-weight:700;font-display:swap;size-adjust:118%;src:url(fonts/gaegu-bold.woff2) format("woff2")}
+@font-face{font-family:"Gowun Dodum";font-weight:400;font-display:swap;src:url(fonts/gowun-dodum.woff2) format("woff2")}
+@font-face{font-family:"Black Han Sans";font-weight:400;font-display:swap;src:url(fonts/black-han-sans.woff2) format("woff2")}
+:root[data-ui=note]{--bg:#fffdf5;--rule:#d6e6f5;--margin:#f2a29b;--mx:8px;--hand:Gaegu,"Gowun Dodum",sans-serif}
+@media (prefers-color-scheme:dark){:root[data-ui=note]{--bg:#1b1a17;--rule:#2a3038;--margin:#6e403c}}
+[data-ui=note] body{font-family:"Gowun Dodum",system-ui,sans-serif}
+[data-ui=note] .wrap{display:flow-root;min-height:100vh;background:linear-gradient(90deg,transparent var(--mx),var(--margin) var(--mx),var(--margin) calc(var(--mx) + 2px),transparent calc(var(--mx) + 2px)),repeating-linear-gradient(transparent 0 35px,var(--rule) 35px 36px)}
+[data-ui=note] :is(.logo,h1,h2){font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-weight:400}
+[data-ui=note] :is(h2 small,h2 .small){font-family:"Gowun Dodum",sans-serif}
+[data-ui=note] :is(h3,h4,.subt,.nm,.g1,.g2,.btn,nav button,.badge,.ring b,.stats b,.pct,.dd,.link,.modal .big,.note .nx>b,.evr .t b,.empty b,details.more summary,.days span,.offb,.steps span b){font-family:var(--hand);font-weight:700}
+[data-ui=note] :is(h3 small,.g1 small,.g2 small,.fold small,summary .small){font-family:"Gowun Dodum",sans-serif;font-weight:400}
+@media(max-width:600px){:root[data-ui=note]{--mx:5px}}
 </style>
 </head>
 <body>
@@ -448,8 +450,9 @@ details.more summary .small{font-size:13px;font-weight:500;color:var(--sub)}
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=25"></script>
-<script src="backup.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="plan.js?v=26"></script>
+<script src="backup.js?v=26"></script>
+<script src="hol.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>

@@ -282,4 +282,16 @@ t('분량형 수정에서 시작일을 미루면 남은 분량이 새 시작일�
   assert.ok(sc.length > 0 && sc.every(x => x.date >= '2026-12-25'));
 });
 
+t('공휴일 표: 2026~2035년, 대체공휴일 규칙', () => {
+  const H = require('./hol.js'), year = y => Object.keys(H).filter(d => d.startsWith(y));
+  for (let y = 2026; y <= 2035; y++) assert.ok(year(String(y)).length >= 18, String(y));
+  assert.strictEqual(year('2027').length, 24); // 2027년 월력요항 발표: 일요일 말고 24일
+  assert.strictEqual(H['2027-02-09'], '설날 대체공휴일');
+  assert.strictEqual(H['2028-10-03'], '추석·개천절');
+  assert.strictEqual(H['2028-10-05'], '추석 대체공휴일');
+  assert.strictEqual(H['2035-09-18'], '추석 대체공휴일');
+  assert.ok(!Object.keys(H).some(d => /대체/.test(H[d]) && [0, 6].includes(P.dow(d))));
+  assert.ok(!H['2032-06-07'] && !H['2033-01-03']); // 현충일·신정은 대체 없음
+});
+
 console.log(n + ' tests passed');
