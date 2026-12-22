@@ -272,4 +272,14 @@ t('하루 몫이 0인 날에 계획을 고쳐도 오늘 완료로 보이지 않�
   assert.ok(!b.cur || b.cur.zero);
 });
 
+t('분량형 수정에서 시작일을 미루면 남은 분량이 새 시작일부터 나뉨', () => {
+  const D = '2026-12-20', f = { name: 's', unit: 'page', from: 1, to: 10, start: D, end: '2026-12-29', days: ALL, fixed: true };
+  const b = P.make(f, D); P.sync(b, D);
+  P.edit(b, Object.assign({}, f, { start: '2026-12-25', next: 1 }), D); P.sync(b, D);
+  assert.strictEqual(b.start, '2026-12-25');
+  assert.strictEqual(P.planFrom(b, D), '2026-12-25');
+  const sc = P.schedule(b, D).filter(x => !x.done);
+  assert.ok(sc.length > 0 && sc.every(x => x.date >= '2026-12-25'));
+});
+
 console.log(n + ' tests passed');

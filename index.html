@@ -387,6 +387,38 @@ table.sched .okd{display:block}
 body{word-break:keep-all;overflow-wrap:break-word}
 .goal .top>*,h1,h2,h3{word-break:keep-all}
 @media(max-width:520px){.stats .card{padding:10px 10px}.stats b{font-size:17px;letter-spacing:-.3px}}
+
+/* v25: 토·일·공휴일 색 */
+:root{--sat:#1c64d8;--hol:#d6336c}
+@media (prefers-color-scheme:dark){:root{--sat:#74a7ff;--hol:#ff8787}}
+.sat{color:var(--sat)!important}.hol{color:var(--hol)!important}
+.cday.sat b{color:var(--sat)}.cday.hol b{color:var(--hol)}
+.grid .w:first-child{color:var(--hol)}.grid .w:last-child{color:var(--sat)}
+tr.today .sat,tr.today .hol{font-weight:700}
+/* v25: 일정 삭제 버튼 */
+.evx .evdel{color:var(--warn);border-color:var(--warn-soft)}
+/* v25: 새 목표 '더 보기' 등 접는 칸을 크고 눈에 띄게 */
+details.more{border:2px solid var(--acc);background:var(--acc-soft)}
+details.more summary{font-size:17px;font-weight:700;color:var(--acc);min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"";flex:none;width:26px;height:26px;border-radius:50%;background:var(--acc) center/14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 5l4 4 4-4' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");transition:transform .15s}
+details.more[open] summary::before{transform:rotate(180deg)}
+details.more summary>span:first-of-type{white-space:nowrap}
+details.more summary .small{font-size:13px;font-weight:500;color:var(--sub)}
+/* v25: 노트 스타일 */
+[data-ui=note]{--bg:#f4ecd6;--card:#fffdf5;--ink:#2a2733;--sub:#6a644f;--faint:#978f76;--line:#e0d4b0;--soft:#f1e8cc;--acc:#2b5aa8;--acc-soft:#e8eefb;--today:#fff3b8;--r:4px;--sh:1px 2px 0 rgba(120,100,50,.18)}
+@media (prefers-color-scheme:dark){[data-ui=note]{--bg:#221f18;--card:#2c2820;--ink:#efe8d4;--sub:#c2b999;--faint:#948b6f;--line:#463f2e;--soft:#383225;--acc:#8fb0f2;--acc-soft:#2a3550;--today:#403818;--sh:none}}
+[data-ui=note] body{font-family:"Noto Serif KR","Nanum Myeongjo","Batang",Georgia,serif;background-color:var(--bg);background-image:repeating-linear-gradient(to bottom,transparent 0 31px,color-mix(in srgb,var(--acc) 16%,transparent) 31px 32px);background-attachment:local}
+[data-ui=note] h1,[data-ui=note] h2,[data-ui=note] h3{font-family:"Noto Serif KR","Nanum Myeongjo","Batang",Georgia,serif;letter-spacing:0}
+[data-ui=note] header{background:var(--card);border-bottom:2px solid var(--ink);backdrop-filter:none}
+[data-ui=note] .card{border:1px solid var(--line);border-left:3px solid #d8574b;background-image:repeating-linear-gradient(to bottom,transparent 0 27px,color-mix(in srgb,var(--acc) 7%,transparent) 27px 28px);background-position:0 8px}
+[data-ui=note] .card.box,[data-ui=note] .plist,[data-ui=note] .wd{box-shadow:var(--sh)}
+[data-ui=note] .btn{border-radius:3px;font-family:inherit}
+[data-ui=note] nav button{border-radius:3px}
+[data-ui=note] nav button[aria-current=page]{background:transparent;color:var(--ink);border-bottom:3px solid var(--acc);border-radius:0;font-weight:700}
+[data-ui=note] input,[data-ui=note] select,[data-ui=note] textarea{border-radius:3px;background:var(--card)}
+[data-ui=note] .cday{border-radius:2px;background:color-mix(in srgb,var(--soft) 70%,var(--card));border:1px dashed var(--line)}
+[data-ui=note] details.more{border-radius:3px}
 </style>
 </head>
 <body>
@@ -416,8 +448,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=23"></script>
-<script src="backup.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="plan.js?v=25"></script>
+<script src="backup.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>

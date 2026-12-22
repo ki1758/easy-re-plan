@@ -211,7 +211,7 @@
 
   // 계획 수정: 끝 쪽·다음에 할 쪽 반영 후 다시 나눔
   P.edit = (b, f, today) => {
-    Object.assign(b, { name: f.name, unit: f.unit, uword: f.uword || '', tag: f.tag || '', color: f.color || 0, end: f.end, days: f.days, fixed: f.fixed, units: f.units, starts: f.starts, cap: f.cap || 0, wt: f.wt || null });
+    Object.assign(b, { name: f.name, unit: f.unit, uword: f.uword || '', tag: f.tag || '', color: f.color || 0, start: f.start || b.start, end: f.end, days: f.days, fixed: f.fixed, units: f.units, starts: f.starts, cap: f.cap || 0, wt: f.wt || null });
     const curChunk = P.curChunk(b, today);
     if (f.to < b.to) {
       b.chunks.forEach(c => { const p = pagesOf(c.r).filter(x => x <= f.to); c.r = toRanges(p); c.n = p.length; });
