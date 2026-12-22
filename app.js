@@ -128,11 +128,11 @@ const isHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 const cc = b => isHex(b.color) ? `--cc:${b.color}` : `--cc:var(--c${(b.color | 0) % COLORS})`;
 const dlabel = s => { const d = P.parse(s); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}\u200b(${DOW[d.getDay()]})`; };
 const mdw = s => { const d = P.parse(s); return `${d.getMonth() + 1}/${d.getDate()}\u200b(${DOW[d.getDay()]})`; };
-// 공휴일(대체공휴일 포함). 2027년은 월력요항 기준, 이후 연도는 매년 추가해야 해요.
-const HOL = { '2026-12-25': '성탄절', '2027-01-01': '신정', '2027-02-06': '설날 연휴', '2027-02-07': '설날', '2027-02-08': '설날 연휴', '2027-02-09': '설날 대체공휴일', '2027-03-01': '삼일절',
-  '2027-05-01': '노동절', '2027-05-03': '노동절 대체공휴일', '2027-05-05': '어린이날', '2027-05-13': '부처님오신날', '2027-06-06': '현충일', '2027-07-17': '제헌절', '2027-07-19': '제헌절 대체공휴일',
-  '2027-08-15': '광복절', '2027-08-16': '광복절 대체공휴일', '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴', '2027-10-03': '개천절', '2027-10-04': '개천절 대체공휴일',
-  '2027-10-09': '한글날', '2027-10-11': '한글날 대체공휴일', '2027-12-25': '성탄절', '2027-12-27': '성탄절 대체공휴일', '2028-01-01': '신정' };
+// 공휴일(대체공휴일·선거일 포함, 2026~2035년)은 hol.js
+const HOL = window.HOL || {};
+// 달력 칸에는 짧은 이름, 달력 아래에는 전체 이름
+const holTag = d => HOL[d] ? `<u class="hn">${esc(/대체공휴일$/.test(HOL[d]) ? '대체\u200b휴일' : /선거일$/.test(HOL[d]) ? '선거일' : HOL[d].replace('오신날', '\u200b오신날').replace('·', '·\u200b'))}</u>` : '';
+const holList = ym => { const l = Object.keys(HOL).filter(d => d.startsWith(ym + '-')).sort(); return l.length ? `<p class="hlist">${l.map(d => `<span><b>${mdw(d)}</b> ${esc(HOL[d])}</span>`).join('')}</p>` : ''; };
 const dcls = d => HOL[d] || P.dow(d) === 0 ? ' hol' : P.dow(d) === 6 ? ' sat' : '';
 const mdwc = d => dcls(d) ? `<span class="${dcls(d).trim()}"${HOL[d] ? ` title="${HOL[d]}"` : ''}>${mdw(d)}</span>` : mdw(d);
 const clock = () => { const n = new Date(), h = n.getHours(); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(n.getMinutes()).padStart(2, '0')}`; };
@@ -442,9 +442,16 @@ function catCard() {
     <label for="c-new">새 이름</label><input id="c-new" maxlength="16" placeholder="예: 자격증">
     <div class="btns"><button class="btn sm" id="c-go">바꾸기</button></div></div>`;
 }
-const applyUi = () => { document.documentElement.dataset.ui = S.ui === 'note' ? 'note' : 'now'; };
+const applyUi = () => {
+  const note = S.ui === 'note', root = document.documentElement, was = root.dataset.ui;
+  root.dataset.ui = note ? 'note' : 'now';
+  if (was === root.dataset.ui) return;
+  // 노트는 다크 모드에서도 밝은 종이라 상태 표시줄 색도 맞춤
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.dataset.c = m.dataset.c || m.content; m.content = note ? '#fffdf5' : m.dataset.c; });
+  try { window.Capacitor.Plugins.SystemBars.setStyle({ style: note ? 'LIGHT' : 'DEFAULT' }).catch(() => {}); } catch (e) { /* 웹 */ }
+};
 const uiCard = () => `<div class="card box"><p class="small" style="margin:0 0 10px">앱의 전체 모양을 고를 수 있어요. 데이터와 기능은 그대로예요.</p>
-  <div class="seg" role="radiogroup" aria-label="화면 스타일">${[['note', '노트', '종이에 적는 듯한 따뜻한 느낌, 칸마다 줄이 있어요'], ['now', '기본', '지금 쓰는 깔끔한 카드 모양']].map(([k, t, sm]) => `<label><input type="radio" name="ui" value="${k}" data-ui="${k}" ${(S.ui === 'note' ? 'note' : 'now') === k ? 'checked' : ''}><span><b>${t}</b><small>${sm}</small></span></label>`).join('')}</div></div>`;
+  <div class="seg" role="radiogroup" aria-label="화면 스타일">${[['note', '노트', '줄노트에 손글씨로 쓴 느낌. 다크 모드에서도 밝은 종이예요'], ['now', '기본', '지금 쓰는 깔끔한 카드 모양']].map(([k, t, sm]) => `<label><input type="radio" name="ui" value="${k}" data-ui="${k}" ${(S.ui === 'note' ? 'note' : 'now') === k ? 'checked' : ''}><span><b>${t}</b><small>${sm}</small></span></label>`).join('')}</div></div>`;
 function vSet() {
   const sec = (k, title, sub, html) => html ? `<section class="tsec setsec">${foldH(k, title, sub, 0, 'h3')}${isOpen(k) ? html : ''}</section>` : '';
   return `<h2>설정</h2>
@@ -527,10 +534,10 @@ function vBook() {
     const txt = pl ? short(pl.r) : dn.length ? '✓ ' + short(dn[0].r) : '';
     const off = (isOff(ds) || skips(b).includes(ds)) && !txt;
     const ev = EVR(ds, ds).filter(e => e.link === b.id && evOn(e, ds));
-    cells += `<div class="cday${dcls(ds)}${ds === today ? ' now' : ''}${dn.length && !pl ? ' ok' : ''}${pl ? ' has' : ''}${off ? ' offd' : ''}${ev.length ? ' evd' : ''}"${ev.length ? ` title="${esc(ev.map(e => e.name).join(', '))}"` : ''}><b>${d}</b>${ev.length ? `<em>${esc(ev[0].name)}</em>` : ''}${txt ? `<i>${txt}</i>` : off ? '<i>쉬는 날</i>' : ''}</div>`;
+    cells += `<div class="cday${dcls(ds)}${ds === today ? ' now' : ''}${dn.length && !pl ? ' ok' : ''}${pl ? ' has' : ''}${off ? ' offd' : ''}${ev.length ? ' evd' : ''}"${ev.length ? ` title="${esc(ev.map(e => e.name).join(', '))}"` : ''}><b>${d}</b>${holTag(ds)}${ev.length ? `<em>${esc(ev[0].name)}</em>` : ''}${txt ? `<i>${txt}</i>` : off ? '<i>쉬는 날</i>' : ''}</div>`;
   }
   const cal = `<div class="card box"><div class="calhd"><button class="btn ghost sm" ${mi > 0 ? `data-cal="${ym(months[mi - 1])}"` : 'disabled'} aria-label="이전 달">◀</button><h3>${y}년 ${m + 1}월</h3><button class="btn ghost sm" ${mi < months.length - 1 ? `data-cal="${ym(months[mi + 1])}"` : 'disabled'} aria-label="다음 달">▶</button></div>
-    <div class="grid">${DOW.map(w => `<span class="w">${w}</span>`).join('')}${cells}</div></div>`;
+    <div class="grid">${DOW.map(w => `<span class="w">${w}</span>`).join('')}${cells}</div>${holList(ym([y, m]))}</div>`;
 
   const planAt = {}; plan.forEach(x => planAt[x.ci] = x.date);
   let all = b.chunks.map((c, ci) => ({ ...c, ci })).filter(c => c.n);
@@ -595,7 +602,7 @@ function calBox(from, to, cell) {
   let cells = '<span></span>'.repeat(lead);
   for (let d = 1; d <= n; d++) cells += cell(P.fmt(new Date(y, m, d)), d);
   return `<div class="card box"><div class="calhd"><button class="btn ghost sm" ${mi > 0 ? `data-cal="${ym(months[mi - 1])}"` : 'disabled'} aria-label="이전 달">◀</button><h3>${y}년 ${m + 1}월</h3><button class="btn ghost sm" ${mi < months.length - 1 ? `data-cal="${ym(months[mi + 1])}"` : 'disabled'} aria-label="다음 달">▶</button></div>
-    <div class="grid">${DOW.map(w => `<span class="w">${w}</span>`).join('')}${cells}</div></div>`;
+    <div class="grid">${DOW.map(w => `<span class="w">${w}</span>`).join('')}${cells}</div>${holList(ym([y, m]))}</div>`;
 }
 function vHabit(b) {
   const s = hStat(b), log = b.log || {}, pct = s.total ? Math.round(s.done / s.total * 100) : 0, U = b.freq ? '회' : '일';
@@ -603,7 +610,7 @@ function vHabit(b) {
     const inP = ds >= b.start && ds <= b.end, off = inP && isOff(ds), ok = log[ds];
     const skip = !b.freq && inP && !off && !ok && ds < today && b.days.includes(P.dow(ds));
     const plan = !ok && !skip && !off && inP && ds >= today && hDue(b, ds);
-    return `<div class="cday${dcls(ds)}${ds === today ? ' now' : ''}${ok ? ' ok' : ''}${skip ? ' miss' : ''}${plan ? ' has' : ''}${off ? ' offd' : ''}"><b>${d}</b>${ok ? '<i>✓ 했음</i>' : skip ? '<i>안 함</i>' : off ? '<i>쉬는 날</i>' : ''}</div>`;
+    return `<div class="cday${dcls(ds)}${ds === today ? ' now' : ''}${ok ? ' ok' : ''}${skip ? ' miss' : ''}${plan ? ' has' : ''}${off ? ' offd' : ''}"><b>${d}</b>${holTag(ds)}${ok ? '<i>✓ 했음</i>' : skip ? '<i>안 함</i>' : off ? '<i>쉬는 날</i>' : ''}</div>`;
   });
   return `<button class="back" data-v="prog">‹ 진도</button>
     <div class="detail-hd" style="${cc(b)}"><h1>${esc(b.name)}</h1>${tagHtml(b)}</div>
