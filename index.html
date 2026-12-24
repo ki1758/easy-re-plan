@@ -10,8 +10,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>이지리플랜 - 밀린 일정 재배치</title>
-<meta name="description" content="이지리플랜 - 밀린 일정 재배치. 오늘 못 끝낸 일은 알아서 다음 작업일로 넘겨 주는 가벼운 일정 관리">
+<title>이지리플랜 - 밀린 문제집 분량 자동 재배치</title>
+<meta name="description" content="이지리플랜 - 밀린 문제집 분량 자동 재배치. 오늘 못 끝낸 일은 알아서 다음 작업일로 넘겨 주는 가벼운 일정 관리">
 <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -421,11 +421,81 @@ details.more summary .small{font-size:13px;font-weight:500;color:var(--sub)}
 [data-ui=note] :is(h3,h4,.subt,.nm,.g1,.g2,.btn,nav button,.badge,.ring b,.stats b,.pct,.dd,.link,.modal .big,.note .nx>b,.evr .t b,.empty b,details.more summary,.days span,.offb,.steps span b){font-family:var(--hand);font-weight:700}
 [data-ui=note] :is(h3 small,.g1 small,.g2 small,.fold small,summary .small){font-family:"Gowun Dodum",sans-serif;font-weight:400}
 @media(max-width:600px){:root[data-ui=note]{--mx:5px}}
+/* v27: 계획 화면 맨 위 새 목표 버튼, 머리말 문구 */
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.addtop{display:flex;justify-content:center;margin:22px 0 14px}
+.addtop .btn{width:min(100%,320px);min-height:64px;font-size:23px;font-weight:700;border-radius:14px}
+.logo{min-width:0}.logo #appname,.subt{white-space:nowrap}
+@media(max-width:600px){.hd{gap:8px}.logo{gap:7px}.subt{padding-left:7px;margin-left:0;font-size:clamp(8.5px,3.2vw,13px);letter-spacing:-.4px}}
+/* v27: 붓터치 스타일. 흰 바탕에 물감을 얇게 펴 바른 칸, 글씨는 모두 손글씨(Gaegu). 앱 로고는 그대로(사용자 지정). 무늬는 scripts/gen-paint.py */
+:root[data-ui=paint]{--bg:#fff;--card:#fff;--ink:#23262f;--sub:#4e5360;--faint:#80858f;--line:#dfe1e8;--soft:#f0f1f5;
+--acc:#44699a;--acc-soft:#e6eff8;--ok:#4b8a63;--ok-soft:#e3f1e6;--warn:#c04848;--warn-soft:#fdeaea;--today:#fff6d8;--sat:#3a6ea8;--hol:#c4527a;
+--peach:#fbe0d6;--pink:#f0d9ea;--sky:#d0e4f2;--cream:#fdf5de;--mint:#dcefe0;--lav:#e3def3;--blue:#54799f;--pt:var(--card);--hand:Gaegu,"Gowun Dodum",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root[data-ui=paint]{--bg:#17181c;--card:#22242a;--ink:#eceef1;--sub:#b0b5bf;--faint:#858b96;--line:#353841;--soft:#2a2d34;
+--acc:#93b8dd;--acc-soft:#26313e;--ok:#7cc296;--ok-soft:#22352a;--warn:#f09a9a;--warn-soft:#3d2628;--today:#38321f;--sat:#8bb8ea;--hol:#f09ab8;
+--peach:#4a332b;--pink:#43303f;--sky:#29404f;--cream:#3a3423;--mint:#2a3f31;--lav:#353049;--blue:#4b6f94}}
+[data-ui=paint] body{font-family:var(--hand);font-weight:700;font-size:16px}
+[data-ui=paint] #appname{font-family:"Noto Sans KR",system-ui,-apple-system,sans-serif}
+[data-ui=paint] :is(small,.small,.hint1,.hint2,.meta,.kv dd,.btn,nav button,label,th,summary,h2 small,.seg span small,.foldh small,.wsum,.fold small,.day-hd h1 small){font-weight:700!important}
+/* 물감 칸: 색은 --pt, 붓결·가장자리는 그림. 뒤에 깔아서 글씨와 초점 테두리는 잘리지 않음 */
+:where([data-ui=paint]) :where(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){position:relative}
+:where([data-ui=paint]) :where(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){--stripe:linear-gradient(transparent,transparent)}
+[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){isolation:isolate;background:none;border-color:transparent;box-shadow:none}
+[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh)::before{content:"";position:absolute;inset:-3px;z-index:-1;border:0 solid transparent;border-radius:12px;background:url(paint/tex.webp) center/540px 315px,var(--stripe),var(--pt);
+border-image:url(paint/rim.webp) 50 / 20px stretch;-webkit-mask-box-image:url(paint/edge.webp) 50 / 20px stretch;-webkit-mask-box-image-slice:50 fill}
+@media (prefers-color-scheme:dark){[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh)::before{background-blend-mode:soft-light,normal,normal;border-image:none}}
+[data-ui=paint] .card{--pt:color-mix(in srgb,var(--cream) 42%,var(--card))}
+[data-ui=paint] :is(.task,.goal){--pt:color-mix(in srgb,var(--cc,var(--c0)) 13%,var(--card));--stripe:linear-gradient(90deg,color-mix(in srgb,var(--cc,var(--c0)) 62%,var(--card)) 9px,transparent 10px);border-left-width:4px}
+[data-ui=paint] .hweek{--pt:var(--cream)}[data-ui=paint] :is(.hweek.wev,.evtoday){--pt:color-mix(in srgb,var(--peach) 45%,var(--card))}
+[data-ui=paint] .plist{--pt:color-mix(in srgb,var(--cream) 55%,var(--card))}
+[data-ui=paint] .ring{--pt:var(--cream)}[data-ui=paint] .evdue{--pt:var(--warn-soft)}[data-ui=paint] .empty{--pt:var(--cream)}
+[data-ui=paint] .stats .card:nth-child(1){--pt:var(--peach)}[data-ui=paint] .stats .card:nth-child(2){--pt:var(--pink)}[data-ui=paint] .stats .card:nth-child(3){--pt:var(--sky)}
+[data-ui=paint] .back-card{--pt:var(--acc-soft)}[data-ui=paint] .note{--pt:color-mix(in srgb,var(--nc) 9%,var(--card));--stripe:linear-gradient(90deg,color-mix(in srgb,var(--nc) 70%,var(--card)) 9px,transparent 10px)}
+[data-ui=paint] .alert{--pt:var(--warn-soft)}[data-ui=paint] .alert.soft{--pt:var(--soft)}[data-ui=paint] :is(.preview,details.more){--pt:var(--acc-soft)}
+[data-ui=paint] .rec .card{--pt:var(--mint)}
+/* 버튼 */
+[data-ui=paint] .btn{--pt:var(--blue);color:#fff;border-width:1px}
+[data-ui=paint] .btn.ghost{--pt:var(--card);color:var(--ink)}
+[data-ui=paint] .btn.red{--pt:#b94f4f;color:#fff}
+[data-ui=paint] .btn.ghost::before{background:url(paint/tex.webp) center/540px 315px,var(--soft)}
+[data-ui=paint] .btn:not(.ghost)::before{background-blend-mode:soft-light,normal,normal}
+[data-ui=paint] .btn.sm::before{inset:-1px;border-image-width:12px;-webkit-mask-box-image-width:12px}
+[data-ui=paint] .btn:active{transform:translateY(1px)}
+/* 묶음 제목: 물감 띠. 띠 어디를 눌러도 접히고 펼쳐짐 */
+[data-ui=paint] .tsec{margin-bottom:12px}
+[data-ui=paint] .tsec>.foldh{margin:14px 0 10px;padding:5px 14px;min-height:50px;align-items:center;flex-wrap:nowrap}
+[data-ui=paint] .tsec>.foldh .fbtn{font-size:19px;white-space:nowrap}
+[data-ui=paint] .tsec>.foldh .fbtn::after{content:"";position:absolute;inset:0}
+[data-ui=paint] .tsec>.plainh{font-size:19px}
+[data-ui=paint] [data-k=e]>.foldh{--pt:var(--peach)}[data-ui=paint] [data-k=h]>.foldh{--pt:var(--pink)}[data-ui=paint] [data-k=p]>.foldh{--pt:var(--sky)}
+[data-ui=paint] [data-k=u]>.foldh{--pt:var(--cream)}[data-ui=paint] [data-k=n]>.foldh{--pt:var(--peach)}[data-ui=paint] [data-k=c]>.foldh{--pt:var(--pink)}[data-ui=paint] [data-k=b]>.foldh{--pt:var(--mint)}[data-ui=paint] [data-k=g]>.foldh{--pt:var(--sky)}
+/* 체크·요일 동그라미: 손으로 그린 듯 살짝 찌그러뜨림 */
+[data-ui=paint] :is(.chk,.mini,.hdays i,.pips i,.days span,.steps i){border-radius:52% 48% 47% 53%/48% 53% 47% 52%}
+[data-ui=paint] :is(.chk,.mini):not(.on){border-color:color-mix(in srgb,var(--faint) 55%,var(--card))}
+[data-ui=paint] :is(.chk,.mini).on{background:url(paint/tex.webp) center/300px,var(--ok)}
+[data-ui=paint] .hdays i.due{background:color-mix(in srgb,var(--cc,var(--acc)) 12%,var(--card));border-color:color-mix(in srgb,var(--cc,var(--acc)) 55%,var(--card))}
+[data-ui=paint] .hdays i.on{background:url(paint/tex.webp) center/200px,color-mix(in srgb,var(--cc,var(--acc)) 85%,var(--card))}
+[data-ui=paint] .bar{height:12px;background:color-mix(in srgb,var(--card) 80%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc,var(--acc)) 30%,transparent)}
+[data-ui=paint] .bar i{background:url(paint/tex.webp) center/360px,color-mix(in srgb,var(--cc,var(--acc)) 78%,var(--card))}
+[data-ui=paint] .cday i{font-size:9.5px;letter-spacing:-.9px;margin:0 -2px}[data-ui=paint] .cday{border-radius:9px 12px 8px 13px/12px 8px 13px 9px}
+[data-ui=paint] .days input:checked+span{background:url(paint/tex.webp) center/300px,var(--blue);border-color:transparent}
+[data-ui=paint] :is(input,select,.seg span,.check){border-radius:11px 14px 10px 15px/14px 10px 15px 11px}
+[data-ui=paint] .amt .skip:first-child{margin-left:0;padding-left:0}
+[data-ui=paint] :is(.nm,.t b){font-size:17.5px}[data-ui=paint] :is(.hw .t .nm,.evr .t b){font-size:17px}
+[data-ui=paint] table{font-size:15px;letter-spacing:-.3px}[data-ui=paint] .card.scroll::before{inset:0}
+@media(max-width:520px){[data-ui=paint] table.sched :is(th,td):last-child{padding-right:9px}[data-ui=paint] table.sched :is(th,td):first-child{padding-left:9px}}
+/* 아래 메뉴 아이콘에 물감색 */
+[data-ui=paint] #t-plan svg{fill:var(--sky)}[data-ui=paint] #t-today svg{color:#dd8a3a;fill:#fbd9a8}[data-ui=paint] #t-prog svg{color:#7d8fb3}[data-ui=paint] #t-rec svg{color:#5b9a78;fill:var(--mint)}
+[data-ui=paint] nav button{font-size:14px}
+@media(min-width:601px){[data-ui=paint] nav button[aria-current=page]{background:var(--blue);color:#fff}}
+@media(max-width:600px){[data-ui=paint] nav button[aria-current=page]{background:color-mix(in srgb,var(--sky) 45%,var(--card))}[data-ui=paint] nav button{font-size:13px}}
+[data-ui=paint] .gear[aria-current=page]{background:var(--blue);color:#fff}
+[data-ui=paint] .modal>div{background:var(--card)}
 </style>
 </head>
 <body>
 <header><div class="hd">
-  <button class="logo" id="logo" type="button" aria-label="오늘로"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0b7285"/><rect x="9.25" y="37.25" width="11.5" height="11.5" rx="3" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3.2 2.6" opacity=".85"/><rect x="25" y="36" width="14" height="14" rx="4" fill="#fff"/><rect x="42" y="36" width="14" height="14" rx="4" fill="#ffd43b"/><path d="M15 30C18 15 46 15 49 29M44 25L49 30L54 25" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="appname">이지리플랜</span><small class="subt">밀린 일정 재배치</small></button>
+  <button class="logo" id="logo" type="button" aria-label="오늘로"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0b7285"/><rect x="9.25" y="37.25" width="11.5" height="11.5" rx="3" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3.2 2.6" opacity=".85"/><rect x="25" y="36" width="14" height="14" rx="4" fill="#fff"/><rect x="42" y="36" width="14" height="14" rx="4" fill="#ffd43b"/><path d="M15 30C18 15 46 15 49 29M44 25L49 30L54 25" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="appname">이지리플랜</span><small class="subt">밀린 문제집 분량 자동 재배치</small></button>
   <nav aria-label="메뉴">
     <button id="t-plan" data-v="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>계획</button>
     <button id="t-today" data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>오늘</button>
@@ -450,9 +520,9 @@ details.more summary .small{font-size:13px;font-weight:500;color:var(--sub)}
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=26"></script>
-<script src="backup.js?v=26"></script>
-<script src="hol.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="plan.js?v=27"></script>
+<script src="backup.js?v=27"></script>
+<script src="hol.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
