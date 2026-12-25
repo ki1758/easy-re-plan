@@ -441,36 +441,63 @@ body{font-family:var(--font)}
 @media(max-width:600px){.hd{gap:8px}.logo{gap:7px}.subt{padding-left:7px;margin-left:0;font-size:clamp(8.5px,3.2vw,13px);letter-spacing:-.4px}}
 /* 아주 좁은 폰: 문구를 이름 아래 한 줄로 */
 @media(max-width:345px){.logo{display:grid;grid-template-columns:auto auto;column-gap:7px;row-gap:0;align-items:center;line-height:1.25}.logo svg{grid-row:1/3}.logo .subt{border:0;padding:0;font-size:10.5px}}
-/* v27: 붓터치 스타일. 흰 바탕에 물감을 얇게 펴 바른 칸, 앱 로고는 그대로(사용자 지정). 무늬는 scripts/gen-paint.py */
-:root[data-ui=paint]{--bg:#fff;--card:#fff;--ink:#23262f;--sub:#4e5360;--faint:#80858f;--line:#dfe1e8;--soft:#f0f1f5;
---acc:#44699a;--acc-soft:#e6eff8;--ok:#4b8a63;--ok-soft:#e3f1e6;--warn:#c04848;--warn-soft:#fdeaea;--today:#fff6d8;--sat:#3a6ea8;--hol:#c4527a;
---peach:#fbe0d6;--pink:#f0d9ea;--sky:#d0e4f2;--cream:#fdf5de;--mint:#dcefe0;--lav:#e3def3;--blue:#54799f;--pt:var(--card)}
-@media (prefers-color-scheme:dark){:root[data-ui=paint]{--bg:#17181c;--card:#22242a;--ink:#eceef1;--sub:#b0b5bf;--faint:#858b96;--line:#353841;--soft:#2a2d34;
+/* v30: 휴대폰 손맛. 누르는 곳은 높이 40px 이상, 두 번 눌러 확대·끝에서 화면 출렁임·누를 때 파란 번쩍임 없애기 */
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+button,label,select,summary,input{touch-action:manipulation}
+button:not(:disabled):active,label:has(input):active>span{opacity:.72}
+@media(max-width:600px){
+.btn.sm{min-height:40px}
+button.link{padding:11px 4px;margin:-11px 0}
+.nm{padding:8px 0}.fold{padding:9px 0;margin:-9px 0}.logo{padding:6px 0;margin:-6px 0}
+.back{padding:10px 14px 10px 0;margin-top:12px}
+button.t.evgo{padding-top:9px;padding-bottom:9px;margin-top:-9px;margin-bottom:-9px}.lke{min-height:40px}
+.mini{width:40px;height:40px}
+.days span{height:42px}.wts select{min-height:42px}
+.sw::after{content:"";position:absolute;inset:-7px}.nset label.ncb{min-height:40px}
+.colors{gap:8px}.colors span,.colors .cpick input[type=color]{width:38px;height:38px}select.evlink{min-height:42px}
+.day-hd h1{font-size:clamp(15px,4.9vw,22px);white-space:nowrap}
+.wrap{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+}
+/* 가로로 눕혔을 때: 위아래 메뉴를 낮춰 볼 자리를 넓힘 */
+@media(max-width:950px) and (max-height:480px) and (orientation:landscape){.hd,.wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}.hd{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}.wrap{padding-bottom:calc(60px + env(safe-area-inset-bottom))}}
+.nw{white-space:nowrap}
+/* v27, v30: 붓터치 스타일. 흰 바탕에 아크릴 물감을 물감 칼로 두껍게 바른 칸, 앱 로고는 그대로(사용자 지정). 무늬는 scripts/gen-paint.py */
+:root[data-ui=paint]{--bg:#fff;--card:#fff;--ink:#1f222a;--sub:#434854;--faint:#686d78;--line:#dfe1e8;--soft:#f0f1f5;
+--acc:#385b8a;--acc-soft:#e6eff8;--ok:#3d7a54;--ok-soft:#e3f1e6;--warn:#ab3535;--warn-soft:#fdeaea;--today:#fff6d8;--sat:#2c5f98;--hol:#a83660;
+--peach:#f8cdbb;--pink:#e9c3dc;--sky:#aecfe5;--cream:#fde6c4;--mint:#bfe0c6;--lav:#cdc7ec;--blue:#3f6892;--pt:var(--card)}
+@media (prefers-color-scheme:dark){:root[data-ui=paint]{--bg:#17181c;--card:#22242a;--ink:#f1f3f5;--sub:#c6cad2;--faint:#a3a8b2;--line:#353841;--soft:#2a2d34;
 --acc:#93b8dd;--acc-soft:#26313e;--ok:#7cc296;--ok-soft:#22352a;--warn:#f09a9a;--warn-soft:#3d2628;--today:#38321f;--sat:#8bb8ea;--hol:#f09ab8;
---peach:#4a332b;--pink:#43303f;--sky:#29404f;--cream:#3a3423;--mint:#2a3f31;--lav:#353049;--blue:#4b6f94}}
+--peach:#6b4335;--pink:#5d3c56;--sky:#2f5168;--cream:#55432f;--mint:#33543d;--lav:#443c66;--blue:#426890}}
 /* 물감 칸: 색은 --pt, 붓결·가장자리는 그림. 뒤에 깔아서 글씨와 초점 테두리는 잘리지 않음 */
 :where([data-ui=paint]) :where(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){position:relative}
 :where([data-ui=paint]) :where(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){--stripe:linear-gradient(transparent,transparent)}
 [data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){isolation:isolate;background:none;border-color:transparent;box-shadow:none}
-[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh)::before{content:"";position:absolute;inset:-3px;z-index:-1;border:0 solid transparent;border-radius:12px;background:url(paint/tex.webp) center/540px 315px,var(--stripe),var(--pt);
-border-image:url(paint/rim.webp) 50 / 20px stretch;-webkit-mask-box-image:url(paint/edge.webp) 50 / 20px stretch;-webkit-mask-box-image-slice:50 fill}
-@media (prefers-color-scheme:dark){[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh)::before{background-blend-mode:soft-light,normal,normal;border-image:none}}
-[data-ui=paint] .card{--pt:color-mix(in srgb,var(--cream) 42%,var(--card))}
-[data-ui=paint] :is(.task,.goal){--pt:color-mix(in srgb,var(--cc,var(--c0)) 13%,var(--card));--stripe:linear-gradient(90deg,color-mix(in srgb,var(--cc,var(--c0)) 62%,var(--card)) 9px,transparent 10px);border-left-width:4px}
-[data-ui=paint] .hweek{--pt:var(--cream)}[data-ui=paint] :is(.hweek.wev,.evtoday){--pt:color-mix(in srgb,var(--peach) 45%,var(--card))}
-[data-ui=paint] .plist{--pt:color-mix(in srgb,var(--cream) 55%,var(--card))}
+[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh)::before{content:"";position:absolute;inset:-3px;z-index:-1;border:0 solid transparent;border-radius:12px;background:url(paint/slab.webp) var(--sx,50%) var(--sy,0)/432px 528px,var(--stripe),var(--pt);background-blend-mode:hard-light,normal,normal;
+border-image:url(paint/rim.webp) 60 / 22px stretch;-webkit-mask-box-image:url(paint/edge.webp) 60 / 22px stretch;-webkit-mask-box-image-slice:60 fill}
+@media (prefers-color-scheme:dark){[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh)::before{border-image-source:url(paint/rim-d.webp)}}
+/* 칸마다 무늬의 다른 곳을 보여줘서 같은 자국이 되풀이되지 않게 */
+[data-ui=paint] section[data-k=h]{--sx:20%;--sy:-190px}[data-ui=paint] section[data-k=p]{--sx:70%;--sy:-350px}[data-ui=paint] .card:nth-child(3n){--sx:88%;--sy:-90px}[data-ui=paint] .card:nth-child(3n+1){--sx:5%;--sy:-270px}[data-ui=paint] .btn{--sx:30%;--sy:-60px}
+/* 묶음 제목과 큰 버튼은 오른쪽에 칼자국이 있는 띠 무늬. 글씨가 놓이는 왼쪽은 잔잔함 */
+[data-ui=paint] :is(.tsec>.foldh,.addtop .btn)::before{background:url(paint/bar.webp) 100% var(--by,0)/432px 198px,var(--pt);background-blend-mode:hard-light,normal}
+[data-ui=paint] .addtop .btn::before{background-position:calc(50% + 60px) 0,0 0}
+[data-ui=paint] :is([data-k=h],[data-k=f],[data-k=c])>.foldh{--by:-66px}[data-ui=paint] :is([data-k=p],[data-k=b],[data-k=g])>.foldh{--by:-132px}
+[data-ui=paint] .card{--pt:color-mix(in srgb,var(--cream) 62%,var(--card))}
+[data-ui=paint] :is(.task,.goal){--pt:color-mix(in srgb,var(--cc,var(--c0)) 23%,var(--card));--stripe:linear-gradient(90deg,color-mix(in srgb,var(--cc,var(--c0)) 78%,var(--card)) 9px,transparent 10px);border-left-width:4px}
+[data-ui=paint] .hweek{--pt:var(--cream)}[data-ui=paint] :is(.hweek.wev,.evtoday){--pt:color-mix(in srgb,var(--peach) 62%,var(--card))}
+[data-ui=paint] .plist{--pt:color-mix(in srgb,var(--cream) 75%,var(--card))}
 [data-ui=paint] .ring{--pt:var(--cream)}[data-ui=paint] .evdue{--pt:var(--warn-soft)}[data-ui=paint] .empty{--pt:var(--cream)}
 [data-ui=paint] .stats .card:nth-child(1){--pt:var(--peach)}[data-ui=paint] .stats .card:nth-child(2){--pt:var(--pink)}[data-ui=paint] .stats .card:nth-child(3){--pt:var(--sky)}
-[data-ui=paint] .back-card{--pt:var(--acc-soft)}[data-ui=paint] .note{--pt:color-mix(in srgb,var(--nc) 9%,var(--card));--stripe:linear-gradient(90deg,color-mix(in srgb,var(--nc) 70%,var(--card)) 9px,transparent 10px)}
+[data-ui=paint] .back-card{--pt:var(--acc-soft)}[data-ui=paint] .note{--pt:color-mix(in srgb,var(--nc) 20%,var(--card));--stripe:linear-gradient(90deg,color-mix(in srgb,var(--nc) 78%,var(--card)) 9px,transparent 10px)}
 [data-ui=paint] .alert{--pt:var(--warn-soft)}[data-ui=paint] .alert.soft{--pt:var(--soft)}[data-ui=paint] :is(.preview,details.more){--pt:var(--acc-soft)}
 [data-ui=paint] .rec .card{--pt:var(--mint)}
 /* 버튼 */
 [data-ui=paint] .btn{--pt:var(--blue);color:#fff;border-width:1px}
+/* 진한 물감 위에서도 읽히게: 분류 표시는 물감 위에 얹은 흰 종이처럼, 글씨는 진하게 */
+[data-ui=paint] .tag{color:color-mix(in srgb,var(--cc,var(--c0)) 55%,var(--ink));background:color-mix(in srgb,var(--card) 72%,transparent)}
+@media (prefers-color-scheme:dark){[data-ui=paint] .hint2{color:var(--warn)}[data-ui=paint] :is(.evr .dd.near,.hdays i.on,.note .ic){color:#17181c}}
 [data-ui=paint] .btn.ghost{--pt:var(--card);color:var(--ink)}
 [data-ui=paint] .btn.red{--pt:#b94f4f;color:#fff}
-[data-ui=paint] .btn.ghost::before{background:url(paint/tex.webp) center/540px 315px,var(--soft)}
-[data-ui=paint] .btn:not(.ghost)::before{background-blend-mode:soft-light,normal,normal}
-[data-ui=paint] .btn.sm::before{inset:-1px;border-image-width:12px;-webkit-mask-box-image-width:12px}
+[data-ui=paint] .btn.sm::before{inset:-1px;border-image-width:13px;-webkit-mask-box-image-width:13px}
 [data-ui=paint] .btn:active{transform:translateY(1px)}
 /* 묶음 제목: 물감 띠. 띠 어디를 눌러도 접히고 펼쳐짐 */
 [data-ui=paint] .tsec{margin-bottom:12px}
@@ -483,13 +510,13 @@ border-image:url(paint/rim.webp) 50 / 20px stretch;-webkit-mask-box-image:url(pa
 /* 체크·요일 동그라미: 손으로 그린 듯 살짝 찌그러뜨림 */
 [data-ui=paint] :is(.chk,.mini,.hdays i,.pips i,.days span,.steps i){border-radius:52% 48% 47% 53%/48% 53% 47% 52%}
 [data-ui=paint] :is(.chk,.mini):not(.on){border-color:color-mix(in srgb,var(--faint) 55%,var(--card))}
-[data-ui=paint] :is(.chk,.mini).on{background:url(paint/tex.webp) center/300px,var(--ok)}
+[data-ui=paint] :is(.chk,.mini).on{background:url(paint/slab.webp) 30% 12%/330px,var(--ok);background-blend-mode:hard-light}
 [data-ui=paint] .hdays i.due{background:color-mix(in srgb,var(--cc,var(--acc)) 12%,var(--card));border-color:color-mix(in srgb,var(--cc,var(--acc)) 55%,var(--card))}
-[data-ui=paint] .hdays i.on{background:url(paint/tex.webp) center/200px,color-mix(in srgb,var(--cc,var(--acc)) 85%,var(--card))}
+[data-ui=paint] .hdays i.on{background:url(paint/slab.webp) 30% 12%/260px,color-mix(in srgb,var(--cc,var(--acc)) 88%,var(--card));background-blend-mode:hard-light}
 [data-ui=paint] .bar{height:12px;background:color-mix(in srgb,var(--card) 80%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc,var(--acc)) 30%,transparent)}
-[data-ui=paint] .bar i{background:url(paint/tex.webp) center/360px,color-mix(in srgb,var(--cc,var(--acc)) 78%,var(--card))}
-[data-ui=paint] .cday{border-radius:9px 12px 8px 13px/12px 8px 13px 9px}
-[data-ui=paint] .days input:checked+span{background:url(paint/tex.webp) center/300px,var(--blue);border-color:transparent}
+[data-ui=paint] .bar i{background:url(paint/bar.webp) 0 0/300px,color-mix(in srgb,var(--cc,var(--acc)) 85%,var(--card));background-blend-mode:hard-light}
+[data-ui=paint] .cday{border-radius:9px 12px 8px 13px/12px 8px 13px 9px}[data-ui=paint] .cday:not(.has,.ok,.offd){background:color-mix(in srgb,var(--card) 55%,transparent)}
+[data-ui=paint] .days input:checked+span{background:url(paint/slab.webp) 30% 12%/330px,var(--blue);background-blend-mode:hard-light;border-color:transparent}
 [data-ui=paint] :is(input,select,.seg span,.check){border-radius:11px 14px 10px 15px/14px 10px 15px 11px}
 [data-ui=paint] .amt .skip:first-child{margin-left:0;padding-left:0}
 [data-ui=paint] .card.scroll::before{inset:0}
@@ -584,9 +611,9 @@ border-image:url(paint/rim.webp) 50 / 20px stretch;-webkit-mask-box-image:url(pa
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=29"></script>
-<script src="backup.js?v=29"></script>
-<script src="hol.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="plan.js?v=30"></script>
+<script src="backup.js?v=30"></script>
+<script src="hol.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

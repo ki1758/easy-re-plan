@@ -383,7 +383,7 @@ function vPlan() {
   const items = S.books.map(b => {
     const what = isH(b) ? `습관 · ${hMode(b)}${b.goal ? ' · ' + esc(b.goal) : ''}` : `${P.total(b)}${esc(P.unitWord(b))} · ${daysText(b.days)} · ${b.fixed ? '마감 지키기' : '밀리면 마감 연장'}`;
     const evs = evOf(b.id).filter(e => evEnd(e) >= today);
-    return { b, g: grpOf(b), html: `<div class="prow" style="${cc(b)}"><span class="dot"></span><span class="t">${nameBtn(b)}<small>${what} · ${mdw(b.start)} ~ ${mdw(b.end)}</small></span><button class="btn ghost sm" data-edit="${esc(b.id)}">수정</button></div>${evs.length ? `<div class="sub-ev">${evLine(evs[0])}${evs.length > 1 ? `<button class="link more-ev" data-book="${esc(b.id)}">+ 일정 ${evs.length - 1}개 더</button>` : ''}</div>` : ''}` };
+    return { b, g: grpOf(b), html: `<div class="prow" style="${cc(b)}"><span class="dot"></span><span class="t">${nameBtn(b)}<small>${what} · <span class="nw">${mdw(b.start)} ~ ${mdw(b.end)}</span></small></span><button class="btn ghost sm" data-edit="${esc(b.id)}">수정</button></div>${evs.length ? `<div class="sub-ev">${evLine(evs[0])}${evs.length > 1 ? `<button class="link more-ev" data-book="${esc(b.id)}">+ 일정 ${evs.length - 1}개 더</button>` : ''}</div>` : ''}` };
   });
   const evItems = S.events.map(evNow).filter(e => evEnd(e) >= today && !(e.rep && !e.occ)).sort((x, y) => x.date.localeCompare(y.date)).map(e => ({ g: grpOf(e), html: evLine(e, { goal: 1 }) }));
   const pI = items.filter(x => !isH(x.b)), hI = items.filter(x => isH(x.b));
@@ -431,7 +431,7 @@ function catCard() {
 }
 // 디자인(S.look)과 글꼴(S.font)은 따로 고르고 기억함. 맨 앞이 기본값. [키, 이름, 설명, 미리보기 바탕, 미리보기 줄 색]
 const LOOKS = [
-  ['paint', '붓터치', '흰 바탕에 부드러운 물감 칸 (기본)', '#fff', ['#fbe0d6', '#f0d9ea', '#d0e4f2']],
+  ['paint', '아크릴', '흰 바탕에 두껍게 바른 물감 (기본)', '#fff', ['#f8cdbb', '#e9c3dc', '#aecfe5']],
   ['note', '노트', '줄노트 배경', 'linear-gradient(90deg,transparent 5px,#f2a29b 5px 7px,transparent 7px),repeating-linear-gradient(#fffdf5 0 13px,#d6e6f5 13px 14px)', ['#fff', '#fff', '#fff']],
   ['craft', '다이어리', '갈색 종이에 마스킹 테이프', '#e8d8bd', ['#f3b9a2', '#fffaf0', '#a8cbdc']],
   ['chalk', '칠판', '초록 칠판에 분필 색. 늘 어두운 화면', '#2d4c41', ['#ffe490', '#f6c3ec', '#aee0ff']],
@@ -955,6 +955,15 @@ function confetti() {
 }
 
 function go(v) { view = v; delId = null; noteI = 0; if (v !== 'book') schedAll = false; if (v !== 'form') { newKind = null; newLink = ''; } recSel.clear(); recAsk = false; if (v !== 'book') calYM = null; render(); scrollTo(0, 0); }
+// 휴대폰의 뒤로 가기(MainActivity가 부름): 열린 창 → 앞 화면 → 오늘 화면 순서로 돌아가고, 오늘 화면이면 false(앱이 뒤로 내려감)
+window.appBack = () => {
+  if ($('fin').classList.contains('on')) { $('fin-ok').click(); return true; }
+  if ($('ask').classList.contains('on')) { $('ask-no').click(); return true; }
+  const b = view === 'form' || view === 'book' ? document.querySelector('#main .back') : null;
+  if (b) { b.click(); return true; }
+  if (view !== 'today') { go('today'); return true; }
+  return false;
+};
 const keep = f => { const y = scrollY; f(); render(); scrollTo(0, y); };
 
 // ---------- 내보내기 ----------
