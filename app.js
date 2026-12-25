@@ -27,26 +27,14 @@ function fresh() {
     if ((o.rev | 0) === (S.rev | 0)) return;
     load(); today = P.today(); S.books.forEach(syncB); } catch (_) {}
 }
-// 재배치 이유: 저장할 때마다 오늘 기준 상태(오늘 몫, 예상 완료)를 적어 두고, 날이 바뀌면 비교
-function track() {
-  plans().forEach(b => { if (b.done) return; const c = P.curChunk(b, today);
-    b.track = { d: today, due: c && !c.done ? c.n : 0, pe: P.projectedEnd(b, today) || '' }; });
-}
-function whyAll() {
-  plans().forEach(b => { const t = b.track;
-    if (!t || t.d >= today || b.done) return;
-    const pe = P.projectedEnd(b, today) || '', plus = t.pe && pe ? P.diff(t.pe, pe) : 0;
-    b.why = t.due ? { date: today, from: t.d, n: t.due, plus } : null; });
-}
 function save() {
-  track();
   S.rev = (S.rev | 0) + 1;
   try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; }
   BK.schedule(S);
   if (typeof notiLater === 'function') notiLater();
   if (typeof FB !== 'undefined') FB.later();
 }
-function syncAll() { today = P.today(); S.books.forEach(syncB); whyAll(); P.archive(S, today); hArchive(); save(); }
+function syncAll() { today = P.today(); S.books.forEach(b => { syncB(b); delete b.why; delete b.track; }); P.archive(S, today); hArchive(); save(); }
 function toast(t, act, fn) { const e = $('toast'); e.textContent = t; e.style.display = 'flex';
   if (act) { const w = document.createElement('span'); w.className = 'tbtns'; const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = act; bt.onclick = () => { e.style.display = 'none'; fn(); };
     const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'ok'; ok.textContent = '확인'; ok.onclick = () => { e.style.display = 'none'; }; w.append(bt, ok); e.append(w); }
@@ -172,7 +160,7 @@ const EVI = '<svg class="evi" viewBox="0 0 16 16" aria-hidden="true"><rect x="2"
 function evLine(e, opt = {}) {
   const g = book(e.link), past = evEnd(e) < today;
   const toEnd = opt.endBtn && g && !isH(g) && !g.done && evEnd(e) >= today && g.end !== evEnd(e);
-  return `<div class="evr evx${past ? ' past' : ''}${e.done ? ' done' : ''}" style="${evColor(e)}">${EVI}<span class="t"><b>${esc(e.name)}</b><small>${evWhen(e)}${opt.goal && g ? ' · ' + esc(g.name) : ''}${e.memo ? ' · ' + esc(e.memo) : ''}</small>${toEnd ? `<button class="link evend" data-evend="${esc(e.id)}">이 날을 목표 마감일로</button>` : ''}</span><button class="btn ghost sm" data-eedit="${esc(e.id)}">수정</button>${opt.endBtn ? `<button class="btn ghost sm evdel" data-evdel="${esc(e.id)}" aria-label="${esc(e.name)} 일정 삭제">삭제</button>` : ''}<span class="dd${ddCls(e)}">${evDay(e)}</span></div>`;
+  return `<div class="evr evx${past ? ' past' : ''}${e.done ? ' done' : ''}" style="${evColor(e)}">${EVI}<span class="t"><b>${esc(e.name)}</b><small>${evWhen(e)}${opt.goal && g ? ' · ' + esc(g.name) : ''}${e.memo ? ' · ' + esc(e.memo) : ''}</small>${toEnd ? `<button class="link evend" data-evend="${esc(e.id)}">이 날을 목표 마감일로</button>` : ''}</span><button class="btn ghost sm" data-eedit="${esc(e.id)}">수정</button>${opt.endBtn ? `<button class="btn ghost sm" data-evun="${esc(e.id)}" aria-label="${esc(e.name)} 연결 해제">연결 해제</button>` : ''}<span class="dd${ddCls(e)}">${evDay(e)}</span></div>`;
 }
 function evSection(b) {
   const es = evOf(b.id), free = S.events.map(evNow).filter(e => e.link !== b.id && !e.done && evEnd(e) >= today).sort((x, y) => (x.link ? 1 : 0) - (y.link ? 1 : 0) || x.date.localeCompare(y.date));
@@ -269,12 +257,13 @@ function endInfo(b) {
 }
 
 // ---------- 오늘 ----------
-function whyLine(b) {
-  const w = b.why;
-  if (!w || w.date !== today || !w.n) return '';
-  const uw = esc(P.unitWord(b)), when = P.diff(w.from, today) === 1 ? '어제' : mdw(w.from);
-  const tail = b.fixed ? '남은 날에 나눠 넣었어요' : w.plus > 0 ? `뒤로 옮겨서 완료일이 ${w.plus}일 늦어졌어요` : '뒤로 옮겼어요';
-  return `<span class="why">↻ ${when} 못 한 몫(${w.n}${uw})을 ${tail}</span>`;
+// 오늘 카드 아래: 이 목표와 연결된 일정(지났거나 확인한 것은 빼고 가까운 순으로 2개)
+const evAhead = e => { if (!e.rep) return e; const d = evOcc(e, today, P.add(today, 400)).find(x => !(e.dn || {})[x]); return d ? occView(e, d) : null; };
+function linkedLine(b) {
+  const es = S.events.filter(e => e.link === b.id).map(evAhead).filter(e => e && !e.done && evEnd(e) >= today)
+    .sort((x, y) => (x.date + (x.time || '')).localeCompare(y.date + (y.time || '')));
+  if (!es.length) return '';
+  return `<span class="lkev">${es.slice(0, 2).map(e => `<button class="lke" data-eedit="${esc(e.id)}" aria-label="${esc(e.name)} 일정 보기">${EVI}<b class="${ddCls(e).trim()}">${evOn(e, today) && evEnd(e) > e.date ? '진행 중' : dday(e.date)}</b><span>${esc(e.name)} <small>${evEnd(e) > e.date ? `${mdw(e.date)} ~ ${mdw(evEnd(e))}` : mdw(e.date)}${e.time ? ' ' + e.time : ''}</small></span></button>`).join('')}${es.length > 2 ? `<button class="link" data-book="${esc(b.id)}">연결된 일정 ${es.length - 2}개 더</button>` : ''}</span>`;
 }
 function todayEv() {
   const td = EVR(today, today).filter(e => evOn(e, today)).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
@@ -298,11 +287,11 @@ function vToday() {
   const row = b => {
     if (isH(b)) { const on = isDone(b);
       return `<div class="card task${on ? ' done' : ''}" style="${cc(b)}">
-      <div class="body">${nameBtn(b)}${on ? '' : `<span class="amt"><button class="link skip" data-skip="${esc(b.id)}">오늘은 건너뛰기</button></span>`}</div>
+      <div class="body">${nameBtn(b)}${on ? '' : `<span class="amt"><button class="link skip" data-skip="${esc(b.id)}">오늘은 건너뛰기</button></span>`}${linkedLine(b)}</div>
       <button class="chk${on ? ' on' : ''}" data-hb="${esc(b.id)}" aria-pressed="${on}" aria-label="${esc(b.name)} ${on ? '했음 취소' : '했어요'}">${CHECK}</button></div>`; }
     const c = P.curChunk(b, today);
     return `<div class="card task${c.done ? ' done' : ''}" style="${cc(b)}">
-      <div class="body">${nameBtn(b)}${tagHtml(b)}<span class="amt"><b>${esc(P.labelR(b, c.r))}</b>${c.done ? '' : `<button class="link skip" data-skip="${esc(b.id)}">오늘은 건너뛰기</button>`}</span>${whyLine(b)}</div>
+      <div class="body">${nameBtn(b)}${tagHtml(b)}<span class="amt"><b>${esc(P.labelR(b, c.r))}</b>${c.done ? '' : `<button class="link skip" data-skip="${esc(b.id)}">오늘은 건너뛰기</button>`}</span>${linkedLine(b)}</div>
       <button class="chk${c.done ? ' on' : ''}" data-done="${esc(b.id)}" aria-pressed="${!!c.done}" aria-label="${esc(b.name)} ${c.done ? '완료 취소' : '완료'}">${CHECK}</button>
     </div>`;
   };
@@ -323,7 +312,7 @@ function vToday() {
     : `<div class="card empty guide"><b>이지리플랜은 이렇게 써요</b>
       <ol class="steps"><li><i>1</i><span><b>분량과 마감을 넣어요</b>책 300쪽을 1월 말까지, 강의 30강을 8주 동안처럼요.</span></li>
       <li><i>2</i><span><b>하루 몫으로 나눠 드려요</b>고른 요일에만 나눠서, 오늘 할 것만 이 화면에 보여요.</span></li>
-      <li><i>3</i><span><b>못 한 몫은 알아서 옮겨요</b>자정이 지나면 다음 작업일로 넘기고, 왜 바뀌었는지 카드에 적어 드려요.</span></li></ol>
+      <li><i>3</i><span><b>못 한 몫은 알아서 옮겨요</b>자정이 지나면 다음 작업일로 넘겨 드려요.</span></li></ol>
       <p class="small">새벽 기상처럼 그날 했는지만 체크하는 <strong>습관</strong>도 올릴 수 있어요.</p>
       <div class="btns center"><button class="btn" id="add">+ 첫 목표 만들기</button></div></div>`;
   const sk = S.books.filter(b => (b.skip || []).includes(today));
@@ -705,6 +694,7 @@ function vForm() {
       <label for="f-etime">시간 <span class="small">(선택)</span></label><input id="f-etime" type="time" value="${esc(f.time || '')}">
       <label for="f-elink">연결할 목표 <span class="small">(선택)</span></label>
       <select id="f-elink"><option value="">연결 안 함</option>${S.books.map(x => `<option value="${esc(x.id)}" ${x.id === lk ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      ${ev && book(ev.link) ? `<div class="btns" id="f-unw" style="margin-top:8px"><button class="btn ghost sm" type="button" data-evun="${esc(ev.id)}">연결 해제</button></div>` : ''}
       <label for="f-ememo">메모 <span class="small">(선택)</span></label><input id="f-ememo" value="${esc(f.memo || '')}" placeholder="예: 큐넷 접수, 수험표 출력" maxlength="40">
     </div>
     <details class="more" id="f-gwrap" ${g.some(Boolean) ? 'open' : ''}><summary><span>분류 (선택)</span> <span class="small">${g.some(Boolean) ? esc(g.filter(Boolean).join(' › ')) : '대분류 › 중분류 › 소분류로 묶기'}</span></summary>
@@ -1238,6 +1228,10 @@ document.addEventListener('click', e => {
   if (d.evend) { const e3 = evt(d.evend), g3 = e3 && book(e3.link); if (!g3) return; const to = evEnd(e3);
     keep(() => { g3.end = to; P.replan(g3, today, true); syncB(g3); g3.edits = (g3.edits | 0) + 1; save(); }); toast(`마감을 ${mdw(to)}로 바꾸고 다시 나눴어요.`); return; }
   if (d.evdone) { const [id, oc] = d.evdone.split('|'), e2 = evt(id); if (!e2) return; keep(() => { if (oc) { e2.dn = e2.dn || {}; if (e2.dn[oc]) delete e2.dn[oc]; else e2.dn[oc] = 1; } else e2.done = !e2.done; save(); }); return; }
+  if (d.evun) { const e4 = evt(d.evun), g4 = e4 && e4.link; if (!g4) return;
+    const inForm = view === 'form', set = v => { const x = evt(d.evun); if (!x) return; x.link = v; save();
+      if (view === 'form' && editId === x.id) { $('f-elink').value = v; $('f-unw').hidden = !v; } else keep(() => {}); };
+    set(''); toast(inForm ? '연결을 해제했어요.' : '연결을 해제했어요. 일정은 계획에 남아요.', '되돌리기', () => set(g4)); return; }
   if (d.evdel) { const i = S.events.findIndex(x => x.id === d.evdel); if (i < 0) return; const [old] = S.events.splice(i, 1); save(); editId = null;
     if (book(old.link)) { bookId = old.link; go('book'); } else go('plan');
     toast('일정을 지웠어요.', '되돌리기', () => { S.events.push(old); save(); render(); }); return; }
