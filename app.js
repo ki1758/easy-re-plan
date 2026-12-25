@@ -431,7 +431,7 @@ function catCard() {
 }
 // 디자인(S.look)과 글꼴(S.font)은 따로 고르고 기억함. 맨 앞이 기본값. [키, 이름, 설명, 미리보기 바탕, 미리보기 줄 색]
 const LOOKS = [
-  ['paint', '아크릴', '흰 바탕에 두껍게 바른 물감 (기본)', '#fff', ['#ffd2c4', '#f7cfe7', '#bfdff8']],
+  ['paint', '아크릴', '흰 바탕에 두껍게 바른 물감 (기본)', '#fff', ['#ffe2d8', '#fbe0f0', '#d6ebfb']],
   ['note', '노트', '줄노트 배경', 'linear-gradient(90deg,transparent 5px,#f2a29b 5px 7px,transparent 7px),repeating-linear-gradient(#fffdf5 0 13px,#d6e6f5 13px 14px)', ['#fff', '#fff', '#fff']],
   ['craft', '다이어리', '갈색 종이에 마스킹 테이프', '#e8d8bd', ['#f3b9a2', '#fffaf0', '#a8cbdc']],
   ['chalk', '칠판', '초록 칠판에 분필 색. 늘 어두운 화면', '#2d4c41', ['#ffe490', '#f6c3ec', '#aee0ff']],
