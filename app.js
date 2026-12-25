@@ -1,4 +1,4 @@
-// 이지리플랜 - 밀린 일정 재배치 (Easy Re-Plan): 성인용 일정 관리. 계산 규칙은 plan.js, 화면은 여기.
+// 이지리플랜 - 밀린 문제집 분량 자동 재배치 (Easy Re-Plan): 성인용 일정 관리. 계산 규칙은 plan.js, 화면은 여기.
 {
 const P = window.Plan, BK = window.Backup;
 const KEY = 'replan-planner.v1'; // 아이용 앱(study-replan.v1)과 저장 공간을 나눔
@@ -10,7 +10,7 @@ const COLORS = 12;
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 let S = { books: [], records: [] }, storeOk = true, view = 'today', editId = null, bookId = null, delId = null, calYM = null,
-  recSel = new Set(), recAsk = false, today = P.today(), noteI = 0, schedAll = false, newKind = null, newLink = '', evPast = false;
+  recSel = new Set(), recAsk = false, today = P.today(), noteI = 0, schedAll = false, newKind = null, newLink = '';
 
 function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) S = JSON.parse(raw); } catch (e) { storeOk = false; }
@@ -310,8 +310,8 @@ function vToday() {
   const evN = EVR(today, P.add(today, 7)).filter(e => evOn(e, today) || (e.date > today && P.diff(today, e.date) <= 7)).length;
   // 2개까지는 늘 펼침, 3개부터 접을 수 있고 처음엔 접힘. 오늘 일정이 있는 개별 일정 묶음은 접지 않음(오늘 할 일이 가려지지 않게)
   const evShow = EVR(today, today).some(e => evOn(e, today)) ? Math.min(evN, 2) : evN;
-  const sec = (k, title, n, sub, body) => !n ? '' : n < 3 ? `<section class="tsec"><h3 class="foldh plainh">${title}${sub ? ` <small>${sub}</small>` : ''}</h3>${body}</section>`
-    : `<section class="tsec">${foldH(k, title, sub, 0, 'h3')}${isOpen(k) ? body : ''}</section>`;
+  const sec = (k, title, n, sub, body) => !n ? '' : n < 3 ? `<section class="tsec" data-k="${k.slice(-1)}"><h3 class="foldh plainh">${title}${sub ? ` <small>${sub}</small>` : ''}</h3>${body}</section>`
+    : `<section class="tsec" data-k="${k.slice(-1)}">${foldH(k, title, sub, 0, 'h3')}${isOpen(k) ? body : ''}</section>`;
   const fk = [['t:e', evShow], ['t:h', hl.length], ['t:p', pl.length]].filter(x => x[1] >= 3).map(([k]) => [k]);
   const rows = list.length || ev ? (fk.length ? foldAll('today', fk) : '')
     + sec('t:e', '개별 일정', evShow, '오늘·다가오는 일정', ev)
@@ -399,12 +399,10 @@ function vPlan() {
   const evItems = S.events.map(evNow).filter(e => evEnd(e) >= today && !(e.rep && !e.occ)).sort((x, y) => x.date.localeCompare(y.date)).map(e => ({ g: grpOf(e), html: evLine(e, { goal: 1 }) }));
   const pI = items.filter(x => !isH(x.b)), hI = items.filter(x => isH(x.b));
   const due = S.events.filter(evPastDue).sort((x, y) => x.date.localeCompare(y.date));
-  const allPast = S.events.filter(e => !e.rep && evEnd(e) < today && e.done).sort((x, y) => y.date.localeCompare(x.date));
-  const sec = (k, title, arr, pre) => `<section class="tsec">${foldH(k, title, `${arr.length}개`, 0, 'h3')}${isOpen(k) ? (arr.length ? grouped(arr, pre) : '<p class="small">아직 없어요.</p>') : ''}</section>`;
+  const sec = (k, title, arr, pre) => `<section class="tsec" data-k="${k.slice(-1)}">${foldH(k, title, `${arr.length}개`, 0, 'h3')}${isOpen(k) ? (arr.length ? grouped(arr, pre) : '<p class="small">아직 없어요.</p>') : ''}</section>`;
   const rows = items.length || evItems.length ? foldAll('plan', FOLDSETS.plan) + sec('p:e', '개별 일정', evItems, 'e') + sec('p:h', '습관형', hI, 'h') + sec('p:p', '분량형', pI, 'p') : '';
-  return `<div class="day-hd"><h1>계획</h1><span class="btns" style="margin:0"><button class="btn" id="add">+ 새 목표</button></span></div>
+  return `<h1 class="vh">계획</h1><div class="addtop"><button class="btn" id="add">+ 새 목표</button></div>
   ${due.length ? `<div class="card evdue"><h3>확인 안 한 지난 일정 ${due.length}개</h3><p class="small">했으면 완료, 미뤄졌으면 날짜를 바꿔 주세요.</p>${due.map(e => `<div class="evr" style="${evColor(e)}">${EVI}<span class="t"><b>${esc(e.name)}</b><small>${evWhen(e)}${book(e.link) ? ' · ' + esc(book(e.link).name) : ''}</small></span><button class="btn sm" data-evdone="${esc(e.id)}">완료</button><button class="btn ghost sm" data-eedit="${esc(e.id)}">날짜 바꾸기</button></div>`).join('')}</div>` : ''}
-  ${allPast.length ? `<p class="small" style="margin:-4px 0 8px"><button class="link" data-evpast="1">${evPast ? '끝난 일정 접기' : `끝난 일정 ${allPast.length}개 보기`}</button></p>${evPast ? `<div class="card plist">${allPast.map(e => evLine(e, { goal: 1 })).join('')}</div>` : ''}` : ''}
   ${rows ? rows : `<div class="card empty"><b>첫 목표를 만들어 보세요</b>책 한 권, 강의 30강, 보고서 5개처럼 분량과 마감을 넣으면 하루 몫으로 나눠 드려요.<br>새벽 기상·계단 오르기처럼 그날 했는지만 체크하는 습관도 올릴 수 있어요.</div>`}
   ${vWeek()}`;
 }
@@ -425,7 +423,7 @@ function vGoals() {
     </div>`;
   };
   const pl = S.books.filter(b => !isH(b)), hl = S.books.filter(isH);
-  const sec = (k, title, arr) => arr.length ? `<section class="tsec">${foldH(k, title, `${arr.length}개`, 1, 'h3')}${isOpen(k, 1) ? arr.map(card).join('') : ''}</section>` : '';
+  const sec = (k, title, arr) => arr.length ? `<section class="tsec" data-k="${k.slice(-1)}">${foldH(k, title, `${arr.length}개`, 1, 'h3')}${isOpen(k, 1) ? arr.map(card).join('') : ''}</section>` : '';
   const list = S.books.length ? foldAll('prog', FOLDSETS.prog) + sec('g:h', '습관형', hl) + sec('g:p', '분량형', pl) : '';
   return `<div class="day-hd"><h1>진도 <small class="small" style="font-weight:400">${S.books.length}개 진행 중</small></h1></div>${noticeBox(notices(false))}
     ${list ? `<p class="small" style="margin-top:-4px">이름을 누르면 달력과 전체 일정을 볼 수 있어요.</p>${list}` : '<div class="card empty"><b>진행 중인 목표가 없어요</b>계획에서 새 목표를 올리면 여기서 진행률과 예상 완료일을 볼 수 있어요.<div class="btns center"><button class="btn" data-v="plan">계획으로</button></div></div>'}
@@ -442,14 +440,17 @@ function catCard() {
     <label for="c-new">새 이름</label><input id="c-new" maxlength="16" placeholder="예: 자격증">
     <div class="btns"><button class="btn sm" id="c-go">바꾸기</button></div></div>`;
 }
-const applyUi = () => { document.documentElement.dataset.ui = S.ui === 'note' ? 'note' : 'now'; };
+// 화면 스타일: S.look (v27에서 S.ui 대신 새로 둠. 디자인을 바꿨으니 모두 붓터치로 시작하고, 고르면 기억)
+const LOOKS = [['paint', '붓터치', '흰 바탕에 부드러운 물감 칸과 손글씨'], ['note', '노트', '줄노트 배경에 손글씨'], ['now', '기본', '깔끔한 카드 모양']];
+const lookOf = () => LOOKS.find(l => l[0] === S.look) || LOOKS[0];
+const applyUi = () => { document.documentElement.dataset.ui = lookOf()[0]; };
 const uiCard = () => `<div class="card box"><p class="small" style="margin:0 0 10px">앱의 전체 모양을 고를 수 있어요. 데이터와 기능은 그대로예요.</p>
-  <div class="seg" role="radiogroup" aria-label="화면 스타일">${[['note', '노트', '줄노트 배경에 손글씨. 나머지 모양은 기본과 같아요'], ['now', '기본', '지금 쓰는 깔끔한 카드 모양']].map(([k, t, sm]) => `<label><input type="radio" name="ui" value="${k}" data-ui="${k}" ${(S.ui === 'note' ? 'note' : 'now') === k ? 'checked' : ''}><span><b>${t}</b><small>${sm}</small></span></label>`).join('')}</div></div>`;
+  <div class="seg looks" role="radiogroup" aria-label="화면 스타일">${LOOKS.map(([k, t, sm]) => `<label><input type="radio" name="ui" value="${k}" data-ui="${k}" ${lookOf()[0] === k ? 'checked' : ''}><span><b>${t}</b><small>${sm}</small></span></label>`).join('')}</div></div>`;
 function vSet() {
-  const sec = (k, title, sub, html) => html ? `<section class="tsec setsec">${foldH(k, title, sub, 0, 'h3')}${isOpen(k) ? html : ''}</section>` : '';
+  const sec = (k, title, sub, html) => html ? `<section class="tsec setsec" data-k="${k.slice(-1)}">${foldH(k, title, sub, 0, 'h3')}${isOpen(k) ? html : ''}</section>` : '';
   return `<h2>설정</h2>
   ${foldAll('set')}
-  ${sec('s:u', '화면 스타일', S.ui === 'note' ? '노트' : '기본', uiCard())}
+  ${sec('s:u', '화면 스타일', lookOf()[1], uiCard())}
   ${sec('s:n', '오늘 할 일 알림', Noti.cfg.on ? `켜짐 · ${esc(Noti.cfg.time)}` : '꺼짐', notiCard())}
   ${sec('s:c', '분류 이름 바꾸기', '', catCard())}
   ${sec('s:b', '백업', S.lastExport ? `마지막 백업 파일 ${mdw(S.lastExport)}` : '무료', `
@@ -975,7 +976,7 @@ async function backupOn() {
 // ---------- 무료 백업: 이 휴대폰 안 자동 백업(최근 7일) + 백업 파일 보내기 ----------
 const backupData = () => ({ books: S.books, records: S.records, off: S.off || [], events: S.events, fold: S.fold || {}, lastExport: S.lastExport || '', app: 'easy-re-plan', saved: new Date().toISOString() });
 function useBackup(o) {
-  S = { books: o.books, records: Array.isArray(o.records) ? o.records : [], off: Array.isArray(o.off) ? o.off : [], events: Array.isArray(o.events) ? o.events : [], fold: o.fold || {}, lastExport: o.lastExport || '', rev: S.rev | 0 };
+  S = { books: o.books, records: Array.isArray(o.records) ? o.records : [], off: Array.isArray(o.off) ? o.off : [], events: Array.isArray(o.events) ? o.events : [], fold: o.fold || {}, lastExport: o.lastExport || '', look: S.look || o.look, rev: S.rev | 0 };
   syncAll();
 }
 const FB = {
@@ -1137,7 +1138,7 @@ document.addEventListener('input', e => {
   lb.querySelector('span').style.setProperty('--cc', e.target.value); lb.querySelector('span').classList.remove('rb');
 });
 document.addEventListener('change', e => {
-  if (e.target.dataset && e.target.dataset.ui) { S.ui = e.target.dataset.ui === 'note' ? 'note' : 'now'; applyUi(); save(); keep(() => {}); toast(S.ui === 'note' ? '노트 스타일로 바꿨어요.' : '기본 스타일로 바꿨어요.'); return; }
+  if (e.target.dataset && e.target.dataset.ui) { S.look = e.target.dataset.ui; applyUi(); save(); keep(() => {}); toast(`${lookOf()[1]} 스타일로 바꿨어요.`); return; }
   const id = e.target.id;
   if (id === 'n-on') { notiSave(e.target.checked); return; }
   if (/^n-(time|every|count|skip)$/.test(id) || e.target.classList.contains('n-day')) { notiSave(); return; }
@@ -1220,7 +1221,6 @@ document.addEventListener('click', e => {
   if (d.elen) { const s0 = $('f-edate').value || today, n = +d.elen; $('f-eend').value = n > 1 ? P.add(s0, n - 1) : ''; preview(); return; }
   if (d.evend) { const e3 = evt(d.evend), g3 = e3 && book(e3.link); if (!g3) return; const to = evEnd(e3);
     keep(() => { g3.end = to; P.replan(g3, today, true); syncB(g3); g3.edits = (g3.edits | 0) + 1; save(); }); toast(`마감을 ${mdw(to)}로 바꾸고 다시 나눴어요.`); return; }
-  if (d.evpast) { evPast = !evPast; keep(() => {}); return; }
   if (d.evdone) { const [id, oc] = d.evdone.split('|'), e2 = evt(id); if (!e2) return; keep(() => { if (oc) { e2.dn = e2.dn || {}; if (e2.dn[oc]) delete e2.dn[oc]; else e2.dn[oc] = 1; } else e2.done = !e2.done; save(); }); return; }
   if (d.evdel) { const i = S.events.findIndex(x => x.id === d.evdel); if (i < 0) return; const [old] = S.events.splice(i, 1); save(); editId = null;
     if (book(old.link)) { bookId = old.link; go('book'); } else go('plan');
