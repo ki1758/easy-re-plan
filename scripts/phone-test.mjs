@@ -9,16 +9,17 @@ const adb = c => { try { return execSync('adb ' + c, { encoding: 'utf8', maxBuff
 const focus = () => (/mCurrentFocus.*/.exec(adb('shell dumpsys window')) || [''])[0].trim();
 const front = () => focus().includes(PKG);
 // 가상 폰이 느리면 '런처 응답 없음' 같은 시스템 창이 떠서 뒤로 가기를 가로챔. 앱이 맨 앞에 올 때까지 닫고 기다린다. 무엇이 가렸는지는 남김.
+const why = () => { for (const c of ['dumpsys activity activities | grep -E "ResumedActivity|mFocusedApp|topDisplayFocused" | head -12', `dumpsys window windows | grep -A45 "Window{.*${PKG}/" | grep -E "Window{|mHasSurface|mDrawState|isOnScreen|isVisible|mViewVisibility|canReceiveKeys" | head -24`, 'dumpsys window | grep -E "mCurrentFocus|mFocusedApp|mFocusedWindow|mKeyguard|isKeyguardShowing|mDreaming" | head', `logcat -d -v time | grep -E "easyreplan|ActivityTaskManager|WindowManager|Transition|ANR in" | tail -45`]) console.log('--- ' + c.slice(0, 60) + '\n' + adb('shell ' + JSON.stringify(c)).trim()); };
 async function toFront() {
   for (let i = 0; i < 12; i++) { const f = focus(); if (f.includes(PKG)) return true;
-    log(`앞에 있는 창: ${f || '없음'}`); adb('shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); if (i > 1) adb(`shell am start -W -n ${PKG}/.MainActivity`); await wait(4000); }
+    if (!i) { log(`앞에 있는 창: ${f || '없음'}`); why(); } adb('shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); if (i > 1) adb(`shell am start -W -n ${PKG}/.MainActivity`); await wait(4000); }
   return false;
 }
 let ws, id = 0; const wtg = new Map(), jsErr = [];
 const cdp = (method, params = {}) => new Promise((r, j) => { const n = ++id; wtg.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => j(new Error('timeout ' + method)), 60000); });
 const ev = async e => { const r = await cdp('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description); return r.result.result.value; };
 async function start() {
-  adb(`shell am start -W -n ${PKG}/.MainActivity`); await wait(4000); ok('앱이 맨 앞에 있음', await toFront(), focus());
+  console.log(adb(`shell am start -W -n ${PKG}/.MainActivity`).trim()); await wait(4000); ok('앱이 맨 앞에 있음', await toFront(), focus());
   if (ws) try { ws.close(); } catch {}
   for (let i = 0; i < 40; i++) {
     const m = adb('shell cat /proc/net/unix').match(/webview_devtools_remote_\d+/g);

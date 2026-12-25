@@ -61,6 +61,11 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        apk: [now, main]
+        n: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,6 +74,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: easy-re-plan-debug-apk
+      - name: 비교용(원인 찾는 동안만) main의 설치 파일로 바꾸기
+        if: matrix.apk == 'main'
+        run: curl -sfL -o app-debug.apk https://github.com/${{ github.repository }}/releases/download/android-prototype/easy-re-plan-prototype.apk
       - name: 가상 휴대폰 빠르게 켜기(KVM)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
