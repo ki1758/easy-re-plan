@@ -58,9 +58,13 @@ jobs:
     if: startsWith(github.ref, 'refs/heads/claude/')
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -82,4 +86,4 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: node scripts/phone-test.mjs app-debug.apk
+          script: node scripts/tmp-why.mjs app-debug.apk ${{ matrix.n }}
