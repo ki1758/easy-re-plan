@@ -9,15 +9,24 @@ const adb = c => { try { return execSync('adb ' + c, { encoding: 'utf8', maxBuff
 const focus = () => (/mCurrentFocus.*/.exec(adb('shell dumpsys window')) || [''])[0].trim();
 const front = () => focus().includes(PKG);
 const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { if (f()) return true; await wait(500); } return false; };
-// 가상 폰은 켤 때 절반쯤 화면 전환이 멈춰서 어떤 앱을 열어도 홈 화면이 앞에 남는다(12-25에 두 버전을 번갈아 켜서 확인). 우리 앱과 상관없는 '설정' 앱으로 먼저 확인하고, 멈췄으면 폰을 다시 켠다.
-async function ready() {
+// 가상 폰이 켜질 때부터 화면 전환이 멈춰 있으면 어떤 앱을 열어도 홈 화면이 앞에 남는다(12-25 진단: 우리 앱을 설치하기 전의 '설정' 앱도 똑같이 멈춤, 8대 중 2대).
+// 그래서 '설정' 앱으로 폰부터 확인하고, 폰이 멈췄을 때만 다시 켠다. 폰은 멀쩡한데 우리 앱만 못 뜨면 실패로 센다.
+async function phoneOk() { adb('shell am start -W -a android.settings.SETTINGS'); const r = await until(() => focus().includes('com.android.settings'), 15000); adb('shell input keyevent 3'); return r && await until(() => focus().includes('launcher'), 10000); }
+async function ready(reboot) {
   for (let i = 0; i < 4; i++) {
-    if (i) { log(`가상 폰 화면 전환이 멈춰서 다시 켬 ${i}`); adb('reboot'); await wait(8000); adb('wait-for-device'); await until(() => adb('shell getprop sys.boot_completed').trim() === '1', 120000); }
+    if (i || reboot) { log('가상 폰 화면 전환이 멈춰서 다시 켬'); adb('reboot'); await wait(8000); adb('wait-for-device'); await until(() => adb('shell getprop sys.boot_completed').trim() === '1', 120000); }
     await wait(20000); adb('shell input keyevent 82'); adb('shell settings put global hide_error_dialogs 1'); adb('shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS');
-    adb('shell am start -W -a android.settings.SETTINGS');
-    if (await until(() => focus().includes('com.android.settings'), 15000)) { adb('shell input keyevent 3'); if (await until(() => !focus().includes('com.android.settings'), 10000)) return; }
+    if (await phoneOk()) return;
   }
   throw new Error('가상 폰이 준비되지 않음(앱과 상관없음) ' + focus());
+}
+async function first() {
+  for (let i = 0; i < 3; i++) {
+    adb(`shell am start -W -n ${PKG}/.MainActivity`); if (await until(front, 15000)) return;
+    const why = (/reason=.*/.exec(adb(`shell dumpsys activity exit-info ${PKG}`)) || ['꺼진 기록 없음'])[0].slice(0, 160), ph = await phoneOk();
+    log(`첫 실행이 앞에 못 옴, 폰은 ${ph ? '정상' : '멈춤'}, ${why}`);
+    if (!ph) await ready(true); else if (!/DEPENDENCY/.test(why)) break; // 구글 서비스가 다시 켜지며 같이 꺼진 것만 다시 시도
+  }
 }
 let ws, id = 0; const wtg = new Map(), jsErr = [];
 const cdp = (method, params = {}, ms = 60000) => new Promise((r, j) => { const n = ++id; wtg.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => j(new Error('timeout ' + method)), ms); });
@@ -45,7 +54,7 @@ const timer = setTimeout(() => { bad++; log('FAIL 시간 초과'); done(); }, 14
 function done() { clearTimeout(timer); console.log(`::${bad ? 'error' : 'notice'} title=가상 휴대폰 시험::${lines.join('%0A')}`); process.exit(bad ? 1 : 0); }
 try {
   adb('wait-for-device'); adb('shell settings put global window_animation_scale 0'); await ready();
-  log(adb(`install -r ${apk}`).trim().split('\n').pop()); await start();
+  log(adb(`install -r ${apk}`).trim().split('\n').pop()); await first(); await start();
   log(await ev(`navigator.userAgent.match(/Android \\d+/)[0]+' '+navigator.userAgent.match(/Chrome\\/\\d+/)[0]+' '+innerWidth+'x'+innerHeight+' x'+devicePixelRatio+' '+document.documentElement.dataset.ui`));
   // 목표 하나와 연결된 일정 하나
   await ev(`(()=>{const P=window.Plan,t=P.today(),S={books:[],records:[],events:[],seen:t,nagSkip:t,fold:{'p:p':true,'p:h':true,'p:e':true,'t:p':true,'t:h':true,'t:e':true,'g:p':true}};const a=P.make({name:'식물보호기사 실기 기출문제집',unit:'page',from:1,to:300,start:t,end:P.add(t,60),days:[0,1,2,3,4,5,6],fixed:false},t);a.id='b1';a.grp=['자격증','',''];a.tag='자격증';P.sync(a,t);S.books.push(a);S.events.push({id:'e1',name:'필기 시험',date:P.add(t,3),end:'',time:'09:00',link:'b1',memo:'',grp:['','',''],tag:'',done:false});localStorage.setItem('${KEY}',JSON.stringify(S));location.reload()})()`);
