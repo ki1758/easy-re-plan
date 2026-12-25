@@ -8,27 +8,31 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const adb = c => { try { return execSync('adb ' + c, { encoding: 'utf8', maxBuffer: 1e8, timeout: 90000, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return 'ERR ' + (e.stdout || '') + (e.stderr || e.message); } };
 const focus = () => (/mCurrentFocus.*/.exec(adb('shell dumpsys window')) || [''])[0].trim();
 const front = () => focus().includes(PKG);
-// 가상 폰이 느리면 '런처 응답 없음' 같은 시스템 창이 떠서 뒤로 가기를 가로챔. 앱이 맨 앞에 올 때까지 닫고 기다린다. 무엇이 가렸는지는 남김.
-const why = () => { for (const c of ['dumpsys activity activities | grep -E "ResumedActivity|mFocusedApp|topDisplayFocused" | head -12', `dumpsys window windows | grep -A45 "Window{.*${PKG}/" | grep -E "Window{|mHasSurface|mDrawState|isOnScreen|isVisible|mViewVisibility|canReceiveKeys" | head -24`, 'dumpsys window | grep -E "mCurrentFocus|mFocusedApp|mFocusedWindow|mKeyguard|isKeyguardShowing|mDreaming" | head', `logcat -d -v time | grep -E "easyreplan|ActivityTaskManager|WindowManager|Transition|ANR in" | tail -45`]) console.log('--- ' + c.slice(0, 60) + '\n' + adb('shell ' + JSON.stringify(c)).trim()); };
-async function toFront() {
-  for (let i = 0; i < 12; i++) { const f = focus(); if (f.includes(PKG)) return true;
-    if (!i) { log(`앞에 있는 창: ${f || '없음'}`); why(); } adb('shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); if (i > 1) adb(`shell am start -W -n ${PKG}/.MainActivity`); await wait(4000); }
-  return false;
+const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { if (f()) return true; await wait(500); } return false; };
+// 가상 폰은 켤 때 절반쯤 화면 전환이 멈춰서 어떤 앱을 열어도 홈 화면이 앞에 남는다(12-25에 두 버전을 번갈아 켜서 확인). 우리 앱과 상관없는 '설정' 앱으로 먼저 확인하고, 멈췄으면 폰을 다시 켠다.
+async function ready() {
+  for (let i = 0; i < 4; i++) {
+    if (i) { log(`가상 폰 화면 전환이 멈춰서 다시 켬 ${i}`); adb('reboot'); await wait(8000); adb('wait-for-device'); await until(() => adb('shell getprop sys.boot_completed').trim() === '1', 120000); }
+    await wait(20000); adb('shell input keyevent 82'); adb('shell settings put global hide_error_dialogs 1'); adb('shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS');
+    adb('shell am start -W -a android.settings.SETTINGS');
+    if (await until(() => focus().includes('com.android.settings'), 15000)) { adb('shell input keyevent 3'); if (await until(() => !focus().includes('com.android.settings'), 10000)) return; }
+  }
+  throw new Error('가상 폰이 준비되지 않음(앱과 상관없음) ' + focus());
 }
 let ws, id = 0; const wtg = new Map(), jsErr = [];
-const cdp = (method, params = {}) => new Promise((r, j) => { const n = ++id; wtg.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => j(new Error('timeout ' + method)), 60000); });
+const cdp = (method, params = {}, ms = 60000) => new Promise((r, j) => { const n = ++id; wtg.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => j(new Error('timeout ' + method)), ms); });
 const ev = async e => { const r = await cdp('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description); return r.result.result.value; };
 async function start() {
-  console.log(adb(`shell am start -W -n ${PKG}/.MainActivity`).trim()); await wait(4000); ok('앱이 맨 앞에 있음', await toFront(), focus());
+  adb(`shell am start -W -n ${PKG}/.MainActivity`); await wait(4000); ok('앱이 맨 앞에 있음', await until(front, 15000), focus());
   if (ws) try { ws.close(); } catch {}
   for (let i = 0; i < 40; i++) {
-    const m = adb('shell cat /proc/net/unix').match(/webview_devtools_remote_\d+/g);
-    if (m) { adb(`forward tcp:9333 localabstract:${m[m.length - 1]}`); try {
+    const pid = adb(`shell pidof ${PKG}`).trim();
+    if (/^\d+$/.test(pid)) { adb(`forward tcp:9333 localabstract:webview_devtools_remote_${pid}`); try {
       const t = (await (await fetch('http://127.0.0.1:9333/json', { signal: AbortSignal.timeout(5000) })).json()).find(x => /localhost/.test(x.url));
       if (t) { ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
         ws.onmessage = e => { const o = JSON.parse(e.data); if (o.id) { wtg.get(o.id)?.(o); wtg.delete(o.id); } else if (o.method === 'Runtime.exceptionThrown') jsErr.push(o.params.exceptionDetails.exception?.description || o.params.exceptionDetails.text); };
-        await cdp('Runtime.enable'); await wait(1500); return; }
-    } catch {} }
+        await cdp('Runtime.enable', {}, 10000); await wait(1500); await cdp('Runtime.evaluate', { expression: '1+1' }, 10000); return; }
+    } catch (e) { console.log(`연결 다시 ${i}: ${e.message}`); try { ws?.close(); } catch {} } }
     await wait(1500);
   }
   throw new Error('WebView에 연결하지 못함');
@@ -37,10 +41,10 @@ const click = s => ev(`(()=>{const e=document.querySelector(${JSON.stringify(s)}
 const back = async () => { adb('shell input keyevent 4'); await wait(900); };
 const at = t => ev(`!!document.querySelector('#t-${t}[aria-current=page]')&&!document.querySelector('#main .back')`);
 const wide = () => ev(`(()=>{const W=innerWidth;return [...document.querySelectorAll('#main *,header *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>W+1&&!e.closest('.scroll')}).length+(document.documentElement.scrollWidth>W?1000:0)})()`);
-const timer = setTimeout(() => { bad++; log('FAIL 시간 초과'); done(); }, 10 * 60e3);
+const timer = setTimeout(() => { bad++; log('FAIL 시간 초과'); done(); }, 14 * 60e3);
 function done() { clearTimeout(timer); console.log(`::${bad ? 'error' : 'notice'} title=가상 휴대폰 시험::${lines.join('%0A')}`); process.exit(bad ? 1 : 0); }
 try {
-  adb('wait-for-device'); adb('shell settings put global window_animation_scale 0'); adb('shell settings put global hide_error_dialogs 1'); await wait(20000); adb('shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); log('부하 ' + adb('shell cat /proc/loadavg').trim());
+  adb('wait-for-device'); adb('shell settings put global window_animation_scale 0'); await ready();
   log(adb(`install -r ${apk}`).trim().split('\n').pop()); await start();
   log(await ev(`navigator.userAgent.match(/Android \\d+/)[0]+' '+navigator.userAgent.match(/Chrome\\/\\d+/)[0]+' '+innerWidth+'x'+innerHeight+' x'+devicePixelRatio+' '+document.documentElement.dataset.ui`));
   // 목표 하나와 연결된 일정 하나
