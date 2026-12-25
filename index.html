@@ -408,35 +408,44 @@ details.more summary .small{font-size:13px;font-weight:500;color:var(--sub)}
 /* v26: 달력 공휴일 이름 */
 .cday .hn{display:block;text-decoration:none;font-size:9.5px;line-height:1.15;letter-spacing:-.6px;margin:1px -2px 0;color:var(--hol);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
 .hlist{display:flex;flex-wrap:wrap;gap:2px 14px;margin:12px 0 0;font-size:13px;color:var(--sub)}.hlist b{color:var(--hol);font-weight:600}
-/* v26: 노트 스타일. 처음 만든 공부 앱 '학습지'의 줄노트 배경과 글씨체만 가져옴. 칸·버튼·색·크기는 기본 스타일 그대로(사용자 지정) */
+/* 글꼴(v28): 디자인과 따로 고름. html[data-font]. 앱 이름은 로고의 일부라 바꾸지 않음(사용자 지정) */
 @font-face{font-family:Gaegu;font-weight:700;font-display:swap;size-adjust:118%;src:url(fonts/gaegu-bold.woff2) format("woff2")}
+@font-face{font-family:"Poor Story";font-weight:400;font-display:swap;size-adjust:112%;src:url(fonts/poor-story.woff2) format("woff2")}
 @font-face{font-family:"Gowun Dodum";font-weight:400;font-display:swap;src:url(fonts/gowun-dodum.woff2) format("woff2")}
 @font-face{font-family:"Black Han Sans";font-weight:400;font-display:swap;src:url(fonts/black-han-sans.woff2) format("woff2")}
-:root[data-ui=note]{--bg:#fffdf5;--rule:#d6e6f5;--margin:#f2a29b;--mx:8px;--hand:Gaegu,"Gowun Dodum",sans-serif}
+:root,.f-gaegu{--font:Gaegu,"Gowun Dodum",system-ui,sans-serif}
+[data-font=story],.f-story{--font:"Poor Story","Gowun Dodum",system-ui,sans-serif}
+[data-font=gowun],.f-gowun{--font:"Gowun Dodum",system-ui,sans-serif}
+[data-font=gothic],.f-gothic{--font:"Noto Sans KR",system-ui,-apple-system,sans-serif}
+body{font-family:var(--font)}
+#appname{font-family:"Noto Sans KR",system-ui,-apple-system,sans-serif}
+[data-font=gaegu] body{font-size:16px}
+[data-font=gaegu] :is(.nm,.t b){font-size:17.5px}[data-font=gaegu] :is(.hw .t .nm,.evr .t b){font-size:17px}
+[data-font=gaegu] table{font-size:15px;letter-spacing:-.3px}
+[data-font=gaegu] nav button{font-size:14px}@media(max-width:600px){[data-font=gaegu] nav button{font-size:13px}}
+.cday i{font-size:9.5px;letter-spacing:-.9px;margin:0 -2px}
+/* 디자인: 노트(v26). 처음 만든 공부 앱 '학습지'의 줄노트 배경. 칸·버튼·색은 깔끔 디자인 그대로(사용자 지정) */
+:root[data-ui=note]{--bg:#fffdf5;--rule:#d6e6f5;--margin:#f2a29b;--mx:8px}
 @media (prefers-color-scheme:dark){:root[data-ui=note]{--bg:#1b1a17;--rule:#2a3038;--margin:#6e403c}}
-[data-ui=note] body{font-family:"Gowun Dodum",system-ui,sans-serif}
 [data-ui=note] .wrap{display:flow-root;min-height:100vh;background:linear-gradient(90deg,transparent var(--mx),var(--margin) var(--mx),var(--margin) calc(var(--mx) + 2px),transparent calc(var(--mx) + 2px)),repeating-linear-gradient(transparent 0 35px,var(--rule) 35px 36px)}
-[data-ui=note] :is(.logo,h1,h2){font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-weight:400}
-[data-ui=note] :is(h2 small,h2 .small){font-family:"Gowun Dodum",sans-serif}
-[data-ui=note] :is(h3,h4,.subt,.nm,.g1,.g2,.btn,nav button,.badge,.ring b,.stats b,.pct,.dd,.link,.modal .big,.note .nx>b,.evr .t b,.empty b,details.more summary,.days span,.offb,.steps span b){font-family:var(--hand);font-weight:700}
-[data-ui=note] :is(h3 small,.g1 small,.g2 small,.fold small,summary .small){font-family:"Gowun Dodum",sans-serif;font-weight:400}
+[data-ui=note][data-font=gaegu] :is(#appname,h1,h2){font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-weight:400}
+[data-ui=note] :is(h1 small,h2 small,h2 .small){font-family:var(--font)}
 @media(max-width:600px){:root[data-ui=note]{--mx:5px}}
 /* v27: 계획 화면 맨 위 새 목표 버튼, 머리말 문구 */
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .addtop{display:flex;justify-content:center;margin:22px 0 14px}
 .addtop .btn{width:min(100%,320px);min-height:64px;font-size:23px;font-weight:700;border-radius:14px}
-.logo{min-width:0}.logo #appname,.subt{white-space:nowrap}
+.logo{min-width:0}.logo #appname,.subt{white-space:nowrap;flex:none}
 @media(max-width:600px){.hd{gap:8px}.logo{gap:7px}.subt{padding-left:7px;margin-left:0;font-size:clamp(8.5px,3.2vw,13px);letter-spacing:-.4px}}
-/* v27: 붓터치 스타일. 흰 바탕에 물감을 얇게 펴 바른 칸, 글씨는 모두 손글씨(Gaegu). 앱 로고는 그대로(사용자 지정). 무늬는 scripts/gen-paint.py */
+/* 아주 좁은 폰: 문구를 이름 아래 한 줄로 */
+@media(max-width:345px){.logo{display:grid;grid-template-columns:auto auto;column-gap:7px;row-gap:0;align-items:center;line-height:1.25}.logo svg{grid-row:1/3}.logo .subt{border:0;padding:0;font-size:10.5px}}
+/* v27: 붓터치 스타일. 흰 바탕에 물감을 얇게 펴 바른 칸, 앱 로고는 그대로(사용자 지정). 무늬는 scripts/gen-paint.py */
 :root[data-ui=paint]{--bg:#fff;--card:#fff;--ink:#23262f;--sub:#4e5360;--faint:#80858f;--line:#dfe1e8;--soft:#f0f1f5;
 --acc:#44699a;--acc-soft:#e6eff8;--ok:#4b8a63;--ok-soft:#e3f1e6;--warn:#c04848;--warn-soft:#fdeaea;--today:#fff6d8;--sat:#3a6ea8;--hol:#c4527a;
---peach:#fbe0d6;--pink:#f0d9ea;--sky:#d0e4f2;--cream:#fdf5de;--mint:#dcefe0;--lav:#e3def3;--blue:#54799f;--pt:var(--card);--hand:Gaegu,"Gowun Dodum",system-ui,sans-serif}
+--peach:#fbe0d6;--pink:#f0d9ea;--sky:#d0e4f2;--cream:#fdf5de;--mint:#dcefe0;--lav:#e3def3;--blue:#54799f;--pt:var(--card)}
 @media (prefers-color-scheme:dark){:root[data-ui=paint]{--bg:#17181c;--card:#22242a;--ink:#eceef1;--sub:#b0b5bf;--faint:#858b96;--line:#353841;--soft:#2a2d34;
 --acc:#93b8dd;--acc-soft:#26313e;--ok:#7cc296;--ok-soft:#22352a;--warn:#f09a9a;--warn-soft:#3d2628;--today:#38321f;--sat:#8bb8ea;--hol:#f09ab8;
 --peach:#4a332b;--pink:#43303f;--sky:#29404f;--cream:#3a3423;--mint:#2a3f31;--lav:#353049;--blue:#4b6f94}}
-[data-ui=paint] body{font-family:var(--hand);font-weight:700;font-size:16px}
-[data-ui=paint] #appname{font-family:"Noto Sans KR",system-ui,-apple-system,sans-serif}
-[data-ui=paint] :is(small,.small,.hint1,.hint2,.meta,.kv dd,.btn,nav button,label,th,summary,h2 small,.seg span small,.foldh small,.wsum,.fold small,.day-hd h1 small){font-weight:700!important}
 /* 물감 칸: 색은 --pt, 붓결·가장자리는 그림. 뒤에 깔아서 글씨와 초점 테두리는 잘리지 않음 */
 :where([data-ui=paint]) :where(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){position:relative}
 :where([data-ui=paint]) :where(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){--stripe:linear-gradient(transparent,transparent)}
@@ -468,7 +477,7 @@ border-image:url(paint/rim.webp) 50 / 20px stretch;-webkit-mask-box-image:url(pa
 [data-ui=paint] .tsec>.foldh .fbtn::after{content:"";position:absolute;inset:0}
 [data-ui=paint] .tsec>.plainh{font-size:19px}
 [data-ui=paint] [data-k=e]>.foldh{--pt:var(--peach)}[data-ui=paint] [data-k=h]>.foldh{--pt:var(--pink)}[data-ui=paint] [data-k=p]>.foldh{--pt:var(--sky)}
-[data-ui=paint] [data-k=u]>.foldh{--pt:var(--cream)}[data-ui=paint] [data-k=n]>.foldh{--pt:var(--peach)}[data-ui=paint] [data-k=c]>.foldh{--pt:var(--pink)}[data-ui=paint] [data-k=b]>.foldh{--pt:var(--mint)}[data-ui=paint] [data-k=g]>.foldh{--pt:var(--sky)}
+[data-ui=paint] [data-k=u]>.foldh{--pt:var(--cream)}[data-ui=paint] [data-k=f]>.foldh{--pt:var(--lav)}[data-ui=paint] [data-k=n]>.foldh{--pt:var(--peach)}[data-ui=paint] [data-k=c]>.foldh{--pt:var(--pink)}[data-ui=paint] [data-k=b]>.foldh{--pt:var(--mint)}[data-ui=paint] [data-k=g]>.foldh{--pt:var(--sky)}
 /* 체크·요일 동그라미: 손으로 그린 듯 살짝 찌그러뜨림 */
 [data-ui=paint] :is(.chk,.mini,.hdays i,.pips i,.days span,.steps i){border-radius:52% 48% 47% 53%/48% 53% 47% 52%}
 [data-ui=paint] :is(.chk,.mini):not(.on){border-color:color-mix(in srgb,var(--faint) 55%,var(--card))}
@@ -477,20 +486,73 @@ border-image:url(paint/rim.webp) 50 / 20px stretch;-webkit-mask-box-image:url(pa
 [data-ui=paint] .hdays i.on{background:url(paint/tex.webp) center/200px,color-mix(in srgb,var(--cc,var(--acc)) 85%,var(--card))}
 [data-ui=paint] .bar{height:12px;background:color-mix(in srgb,var(--card) 80%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc,var(--acc)) 30%,transparent)}
 [data-ui=paint] .bar i{background:url(paint/tex.webp) center/360px,color-mix(in srgb,var(--cc,var(--acc)) 78%,var(--card))}
-[data-ui=paint] .cday i{font-size:9.5px;letter-spacing:-.9px;margin:0 -2px}[data-ui=paint] .cday{border-radius:9px 12px 8px 13px/12px 8px 13px 9px}
+[data-ui=paint] .cday{border-radius:9px 12px 8px 13px/12px 8px 13px 9px}
 [data-ui=paint] .days input:checked+span{background:url(paint/tex.webp) center/300px,var(--blue);border-color:transparent}
 [data-ui=paint] :is(input,select,.seg span,.check){border-radius:11px 14px 10px 15px/14px 10px 15px 11px}
 [data-ui=paint] .amt .skip:first-child{margin-left:0;padding-left:0}
-[data-ui=paint] :is(.nm,.t b){font-size:17.5px}[data-ui=paint] :is(.hw .t .nm,.evr .t b){font-size:17px}
-[data-ui=paint] table{font-size:15px;letter-spacing:-.3px}[data-ui=paint] .card.scroll::before{inset:0}
+[data-ui=paint] .card.scroll::before{inset:0}
 @media(max-width:520px){[data-ui=paint] table.sched :is(th,td):last-child{padding-right:9px}[data-ui=paint] table.sched :is(th,td):first-child{padding-left:9px}}
 /* 아래 메뉴 아이콘에 물감색 */
 [data-ui=paint] #t-plan svg{fill:var(--sky)}[data-ui=paint] #t-today svg{color:#dd8a3a;fill:#fbd9a8}[data-ui=paint] #t-prog svg{color:#7d8fb3}[data-ui=paint] #t-rec svg{color:#5b9a78;fill:var(--mint)}
-[data-ui=paint] nav button{font-size:14px}
 @media(min-width:601px){[data-ui=paint] nav button[aria-current=page]{background:var(--blue);color:#fff}}
-@media(max-width:600px){[data-ui=paint] nav button[aria-current=page]{background:color-mix(in srgb,var(--sky) 45%,var(--card))}[data-ui=paint] nav button{font-size:13px}}
+@media(max-width:600px){[data-ui=paint] nav button[aria-current=page]{background:color-mix(in srgb,var(--sky) 45%,var(--card))}}
 [data-ui=paint] .gear[aria-current=page]{background:var(--blue);color:#fff}
 [data-ui=paint] .modal>div{background:var(--card)}
+/* v28 디자인: 다이어리. 갈색 크라프트 종이, 바느질 선이 있는 종이 칸, 마스킹 테이프 제목 */
+:root[data-ui=craft]{--bg:#e8d8bd;--card:#fffaf0;--ink:#3b2f25;--sub:#66543f;--faint:#8d7a64;--line:#dfcdaf;--soft:#f4ead6;
+--acc:#8a5526;--acc-soft:#f8ebd2;--ok:#567a48;--ok-soft:#e5eed8;--warn:#b0412d;--warn-soft:#fbe5da;--today:#ffeebf;--sat:#33628f;--hol:#b23f5b;
+--r:6px;--sh:0 2px 5px rgba(92,62,22,.2);--stitch:#cbb088;--fleck:#d6c19d;--t1:#f3b9a2;--t2:#dcb9d8;--t3:#a8cbdc;--t4:#f0d789;--t5:#b9d3a8;--t6:#c4bfe4}
+@media (prefers-color-scheme:dark){[data-ui=craft] body{background-blend-mode:normal,normal,soft-light,normal}:root[data-ui=craft]{--bg:#2a231b;--card:#3a3127;--ink:#f3e9d8;--sub:#cdbda5;--faint:#9f8f79;--line:#54483a;--soft:#453a2e;
+--acc:#e5b778;--acc-soft:#4a3b28;--ok:#a3cd8f;--ok-soft:#36432c;--warn:#f3a18c;--warn-soft:#4d3027;--today:#55452a;--sat:#9cc4ec;--hol:#f2a3b6;
+--sh:0 2px 5px rgba(0,0,0,.35);--stitch:#77654d;--fleck:#352c22;--t1:#8a5443;--t2:#735270;--t3:#46697a;--t4:#7d6730;--t5:#546c46;--t6:#5a5580}}
+[data-ui=craft] body{background:radial-gradient(ellipse 2.5px .8px,var(--fleck) 60%,transparent) 11px 3px/61px 83px,radial-gradient(ellipse .8px 2px,var(--fleck) 60%,transparent) 0 17px/97px 71px,url(paint/tex.webp) center top/720px 420px,var(--bg)}
+[data-ui=craft] :is(.card,.note):not(.scroll):not(:focus-visible){outline:1.5px dashed var(--stitch);outline-offset:-5px}
+[data-ui=craft] .task,[data-ui=craft] .goal{border-left-width:7px}
+[data-ui=craft] .tsec{margin-bottom:12px}
+[data-ui=craft] .btn{background:var(--acc);border-color:var(--acc);color:var(--card);border-radius:7px}
+[data-ui=craft] .btn.ghost{background:var(--soft);color:var(--ink);border:1.5px dashed var(--stitch)}
+[data-ui=craft] .btn.red{background:var(--warn);border-color:var(--warn);color:var(--card)}
+[data-ui=craft] .addtop .btn:not(:focus-visible){outline:1.5px dashed color-mix(in srgb,var(--card) 70%,transparent);outline-offset:-7px;box-shadow:0 3px 6px rgba(92,62,22,.28)}
+[data-ui=craft] .foldh .fbtn i{color:inherit}
+@media(min-width:601px){[data-ui=craft] nav button[aria-current=page]{background:var(--acc);color:var(--card)}}
+/* v28 디자인: 칠판. 휴대폰 밝기 설정과 상관없이 늘 어두운 초록 */
+:root[data-ui=chalk]{color-scheme:dark;--bg:#2d4c41;--card:#33564a;--ink:#f7f5ec;--sub:#d3ded6;--faint:#a3b8ad;--line:#58786b;--soft:#3d6354;
+--acc:#ffe490;--acc-soft:#446657;--ok:#a9e2a2;--ok-soft:#3f6d54;--warn:#ffb5a8;--warn-soft:#5b4c46;--today:#4d6b4b;--sat:#aed5ff;--hol:#ffb8ca;
+--c0:#a9c4ff;--c1:#8fe0e6;--c2:#ffc78a;--c3:#ffb0cd;--c4:#a9e5a6;--c5:#d5dbd8;--c6:#cdb8ff;--c7:#ffaaa3;--c8:#9cd3ff;--c9:#d3ec8e;--c10:#eeb4f7;--c11:#e6c6a2;
+--sh:none;--wood:#a27b4f;--on:#22392f;--t1:#ffc9ae;--t2:#f6c3ec;--t3:#aee0ff;--t4:#ffe490;--t5:#b5ebad;--t6:#d3c4ff}
+[data-ui=chalk] body{background:url(paint/tex.webp) center top/900px 525px,var(--bg);background-blend-mode:soft-light}
+[data-ui=chalk] header{border-bottom:6px solid var(--wood);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+@media(max-width:600px){[data-ui=chalk] nav{border-top:5px solid var(--wood)}}
+[data-ui=chalk] :is(.card,.note,.alert,.preview,details.more){background:color-mix(in srgb,var(--card) 72%,transparent);border:2px solid color-mix(in srgb,var(--ink) 48%,transparent);border-radius:220px 14px 190px 16px/14px 190px 16px 220px}
+[data-ui=chalk] .card.scroll{border-radius:14px 10px 15px 9px/10px 15px 9px 14px}
+[data-ui=chalk] .card:is(.task,.goal){border-color:color-mix(in srgb,var(--cc,var(--c0)) 80%,transparent)}
+[data-ui=chalk] .note.note{border-color:color-mix(in srgb,var(--nc) 75%,transparent)}
+[data-ui=chalk] .tsec{margin-bottom:12px}
+[data-ui=chalk] .btn{background:var(--acc);border-color:var(--acc);color:var(--on);border-radius:14px 9px 15px 10px/10px 15px 9px 14px}
+[data-ui=chalk] .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid color-mix(in srgb,var(--ink) 60%,transparent)}
+[data-ui=chalk] .btn.red{background:var(--warn);border-color:var(--warn);color:var(--on)}
+[data-ui=chalk] .addtop .btn{background:transparent;color:var(--acc);border:3px solid var(--acc);border-radius:230px 18px 210px 18px/18px 210px 18px 230px}
+[data-ui=chalk] :is(.hint2,.offb.on,.ncheck .nov){color:var(--warn)}[data-ui=chalk] .soon .link b.n7{color:var(--c2)}
+[data-ui=chalk] :is(.chk,.mini).on svg{stroke:var(--on)}
+[data-ui=chalk] :is(.hdays i.on,.days input:checked+span,.steps i,.note .ic,.evr .dd.near,.evr .dd.soon){color:var(--on)}[data-ui=chalk] .evr .dd.soon{background:var(--c2)}
+[data-ui=chalk] :is(.chk,.mini):not(.on){background:transparent;border-color:color-mix(in srgb,var(--ink) 60%,transparent)}
+[data-ui=chalk] .sw input:checked+span::after{background:var(--on)}
+@media(min-width:601px){[data-ui=chalk] nav button[aria-current=page]{background:var(--acc);color:var(--on)}}
+/* 다이어리·칠판의 묶음 제목 */
+:is([data-ui=craft],[data-ui=chalk]) .tsec>.foldh{position:relative;isolation:isolate;margin:14px 0 10px;padding:4px 16px;min-height:46px;align-items:center;flex-wrap:nowrap}
+:is([data-ui=craft],[data-ui=chalk]) .tsec>.foldh :is(.fbtn){white-space:nowrap;font-size:18px}
+:is([data-ui=craft],[data-ui=chalk]) .tsec>.plainh{font-size:18px}
+:is([data-ui=craft],[data-ui=chalk]) .tsec>.foldh .fbtn::after{content:"";position:absolute;inset:0}
+[data-ui=craft] .tsec>.foldh::before{content:"";position:absolute;inset:2px 0;z-index:-1;transform:rotate(-.35deg);background:repeating-linear-gradient(115deg,rgba(255,255,255,.13) 0 7px,transparent 7px 16px),var(--tp,var(--t4));opacity:.93;
+-webkit-mask:conic-gradient(from 45deg at left,#0000,#000 1deg 89deg,#0000 90deg) 0/100% 8px,conic-gradient(from 225deg at right,#0000,#000 1deg 89deg,#0000 90deg) 0/100% 8px;-webkit-mask-composite:source-in;mask-composite:intersect}
+[data-ui=chalk] .tsec>.foldh{padding:4px 4px;color:var(--tp,var(--t4))}[data-ui=chalk] .tsec>.foldh .car,[data-ui=chalk] .tsec>.foldh .fbtn i{color:inherit}
+[data-ui=chalk] .tsec>.foldh::before{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;z-index:-1;border:solid var(--tp,var(--t4));border-width:3px 0 0;border-radius:60% 40% 0 0/7px 4px 0 0;opacity:.8}
+[data-k=e]>.foldh,[data-k=n]>.foldh{--tp:var(--t1)}[data-k=h]>.foldh,[data-k=c]>.foldh{--tp:var(--t2)}[data-k=p]>.foldh,[data-k=g]>.foldh{--tp:var(--t3)}[data-k=b]>.foldh{--tp:var(--t5)}[data-k=f]>.foldh{--tp:var(--t6)}
+/* 설정: 디자인·글꼴 고르기 */
+.lkp{display:flex;flex-direction:column;justify-content:center;gap:5px;height:58px;margin:0 0 8px;padding:0 10px;border-radius:8px;border:1px solid rgba(128,128,128,.35)}
+.lkp u{display:block;height:9px;border-radius:4px}.lkp u:nth-child(2){width:82%}.lkp u:nth-child(3){width:60%}
+.fsm{display:block;font-family:var(--font);font-style:normal;font-size:18px;line-height:1.4;margin:0 0 4px}
+.fonts b,.looks b{font-size:15.5px}
 </style>
 </head>
 <body>
@@ -520,9 +582,9 @@ border-image:url(paint/rim.webp) 50 / 20px stretch;-webkit-mask-box-image:url(pa
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=27"></script>
-<script src="backup.js?v=27"></script>
-<script src="hol.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="plan.js?v=28"></script>
+<script src="backup.js?v=28"></script>
+<script src="hol.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>

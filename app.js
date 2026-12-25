@@ -341,7 +341,7 @@ const isOpen = (k, defOpen) => defOpen ? !(S.fold || {})[k] : !!(S.fold || {})[k
 const foldH = (k, title, sub, defOpen, tag = 'h2') => `<${tag} class="foldh"><button class="fbtn" data-fold="${k}" aria-expanded="${isOpen(k, defOpen)}"><i aria-hidden="true">${CAR(isOpen(k, defOpen))}</i>${title}</button>${sub ? ` <small>${sub}</small>` : ''}</${tag}>`;
 // 화면별 모두 펼치기/접기: keys=[[키, 기본 펼침?], ...]
 const foldAll = (set, keys) => { keys = keys || FOLDSETS[set]; const allOpen = keys.every(([k, o]) => isOpen(k, o)); return `<p class="foldall"><button class="link" data-foldset="${set}|${allOpen ? 0 : 1}">${allOpen ? '모두 접기' : '모두 펼치기'}</button></p>`; };
-const FOLDSETS = { today: [['t:e'], ['t:h'], ['t:p']], set: [['s:u'], ['s:n'], ['s:c'], ['s:b'], ['s:g']], plan: [['p:p'], ['p:h'], ['p:e']], prog: [['g:p', 1], ['g:h', 1]] };
+const FOLDSETS = { today: [['t:e'], ['t:h'], ['t:p']], set: [['s:u'], ['s:f'], ['s:n'], ['s:c'], ['s:b'], ['s:g']], plan: [['p:p'], ['p:h'], ['p:e']], prog: [['g:p', 1], ['g:h', 1]] };
 const offBtn = d => d < today ? '' : `<button class="link offb${isOff(d) ? ' on' : ''}" data-offd="${d}">${isOff(d) ? '해제' : '쉬는 날'}</button>`;
 // 목표 하나만 쉬는 날 (b.skip)
 const gOffBtn = (b, d) => d < today ? '' : skips(b).includes(d) ? `<button class="link offb on" data-gskip="${esc(b.id)}|${d}">해제</button>` : isOff(d) ? `<button class="link offb on" data-offd="${d}">해제</button>` : `<button class="link offb" data-gskip="${esc(b.id)}|${d}">쉬는 날</button>`;
@@ -440,17 +440,32 @@ function catCard() {
     <label for="c-new">새 이름</label><input id="c-new" maxlength="16" placeholder="예: 자격증">
     <div class="btns"><button class="btn sm" id="c-go">바꾸기</button></div></div>`;
 }
-// 화면 스타일: S.look (v27에서 S.ui 대신 새로 둠. 디자인을 바꿨으니 모두 붓터치로 시작하고, 고르면 기억)
-const LOOKS = [['paint', '붓터치', '흰 바탕에 부드러운 물감 칸과 손글씨'], ['note', '노트', '줄노트 배경에 손글씨'], ['now', '기본', '깔끔한 카드 모양']];
-const lookOf = () => LOOKS.find(l => l[0] === S.look) || LOOKS[0];
-const applyUi = () => { document.documentElement.dataset.ui = lookOf()[0]; };
-const uiCard = () => `<div class="card box"><p class="small" style="margin:0 0 10px">앱의 전체 모양을 고를 수 있어요. 데이터와 기능은 그대로예요.</p>
-  <div class="seg looks" role="radiogroup" aria-label="화면 스타일">${LOOKS.map(([k, t, sm]) => `<label><input type="radio" name="ui" value="${k}" data-ui="${k}" ${lookOf()[0] === k ? 'checked' : ''}><span><b>${t}</b><small>${sm}</small></span></label>`).join('')}</div></div>`;
+// 디자인(S.look)과 글꼴(S.font)은 따로 고르고 기억함. 맨 앞이 기본값. [키, 이름, 설명, 미리보기 바탕, 미리보기 줄 색]
+const LOOKS = [
+  ['paint', '붓터치', '흰 바탕에 부드러운 물감 칸 (기본)', '#fff', ['#fbe0d6', '#f0d9ea', '#d0e4f2']],
+  ['note', '노트', '줄노트 배경', 'linear-gradient(90deg,transparent 5px,#f2a29b 5px 7px,transparent 7px),repeating-linear-gradient(#fffdf5 0 13px,#d6e6f5 13px 14px)', ['#fff', '#fff', '#fff']],
+  ['craft', '다이어리', '갈색 종이에 마스킹 테이프', '#e8d8bd', ['#f3b9a2', '#fffaf0', '#a8cbdc']],
+  ['chalk', '칠판', '초록 칠판에 분필 색. 늘 어두운 화면', '#2d4c41', ['#ffe490', '#f6c3ec', '#aee0ff']],
+  ['now', '깔끔', '군더더기 없는 카드 모양', '#f6f7f9', ['#16191d', '#fff', '#fff']]];
+const FONTS = [['gaegu', '손글씨', '끄적인 느낌 (기본)'], ['story', '또박 손글씨', '반듯하게 쓴 느낌'], ['gowun', '고운돋움', '가늘고 부드러움'], ['gothic', '고딕', '가장 또렷함']];
+const pickOf = (list, k) => list.find(x => x[0] === k) || list[0];
+const lookOf = () => pickOf(LOOKS, S.look), fontOf = () => pickOf(FONTS, S.font);
+let barStyle = 'DEFAULT';
+function applyUi() {
+  const d = document.documentElement.dataset; d.ui = lookOf()[0]; d.font = fontOf()[0];
+  // 칠판은 늘 어두우므로 휴대폰 맨 위 시계·배터리 글씨를 밝게
+  const want = d.ui === 'chalk' ? 'DARK' : 'DEFAULT';
+  if (want !== barStyle) { barStyle = want; try { const B = FB.plug('SystemBars'); if (B) Promise.resolve(B.setStyle({ style: want })).catch(() => {}); } catch (_) {} }
+}
+const pickCard = (name, label, cls, list, cur, top) => `<div class="card box"><div class="seg ${cls}" role="radiogroup" aria-label="${label}">${list.map(x => `<label><input type="radio" name="${name}" value="${x[0]}" data-${name}="${x[0]}" ${cur === x[0] ? 'checked' : ''}><span>${top(x)}<b>${x[1]}</b><small>${x[2]}</small></span></label>`).join('')}</div></div>`;
+const uiCard = () => pickCard('ui', '디자인', 'looks', LOOKS, lookOf()[0], x => `<i class="lkp" aria-hidden="true" style="background:${x[3]}">${x[4].map(c => `<u style="background:${c};border:1px solid rgba(128,128,128,.25)"></u>`).join('')}</i>`);
+const fontCard = () => pickCard('font', '글꼴', 'fonts', FONTS, fontOf()[0], x => `<i class="fsm f-${x[0]}" aria-hidden="true">오늘 12쪽</i>`);
 function vSet() {
   const sec = (k, title, sub, html) => html ? `<section class="tsec setsec" data-k="${k.slice(-1)}">${foldH(k, title, sub, 0, 'h3')}${isOpen(k) ? html : ''}</section>` : '';
   return `<h2>설정</h2>
   ${foldAll('set')}
-  ${sec('s:u', '화면 스타일', lookOf()[1], uiCard())}
+  ${sec('s:u', '디자인', lookOf()[1], uiCard())}
+  ${sec('s:f', '글꼴', fontOf()[1], fontCard())}
   ${sec('s:n', '오늘 할 일 알림', Noti.cfg.on ? `켜짐 · ${esc(Noti.cfg.time)}` : '꺼짐', notiCard())}
   ${sec('s:c', '분류 이름 바꾸기', '', catCard())}
   ${sec('s:b', '백업', S.lastExport ? `마지막 백업 파일 ${mdw(S.lastExport)}` : '무료', `
@@ -967,16 +982,16 @@ async function backupOn() {
   try {
     const remote = await BK.setup(tok, repo);
     if (remote && Array.isArray(remote.books) && !S.books.length && !S.records.length) {
-      S = { books: remote.books, records: remote.records || [], off: remote.off || [], events: remote.events || [] }; syncAll(); toast('백업에서 기록을 되살렸어요.');
+      S = { books: remote.books, records: remote.records || [], off: remote.off || [], events: remote.events || [], look: S.look, font: S.font }; syncAll(); toast('백업에서 기록을 되살렸어요.');
     } else { BK.schedule(S); toast('자동 백업을 켰어요.'); }
     render();
   } catch (e) { $('bk-err').textContent = e.message; }
 }
 
 // ---------- 무료 백업: 이 휴대폰 안 자동 백업(최근 7일) + 백업 파일 보내기 ----------
-const backupData = () => ({ books: S.books, records: S.records, off: S.off || [], events: S.events, fold: S.fold || {}, lastExport: S.lastExport || '', app: 'easy-re-plan', saved: new Date().toISOString() });
+const backupData = () => ({ books: S.books, records: S.records, off: S.off || [], events: S.events, fold: S.fold || {}, lastExport: S.lastExport || '', look: S.look, font: S.font, app: 'easy-re-plan', saved: new Date().toISOString() });
 function useBackup(o) {
-  S = { books: o.books, records: Array.isArray(o.records) ? o.records : [], off: Array.isArray(o.off) ? o.off : [], events: Array.isArray(o.events) ? o.events : [], fold: o.fold || {}, lastExport: o.lastExport || '', look: S.look || o.look, rev: S.rev | 0 };
+  S = { books: o.books, records: Array.isArray(o.records) ? o.records : [], off: Array.isArray(o.off) ? o.off : [], events: Array.isArray(o.events) ? o.events : [], fold: o.fold || {}, lastExport: o.lastExport || '', look: S.look || o.look, font: S.font || o.font, rev: S.rev | 0 };
   syncAll();
 }
 const FB = {
@@ -1138,7 +1153,8 @@ document.addEventListener('input', e => {
   lb.querySelector('span').style.setProperty('--cc', e.target.value); lb.querySelector('span').classList.remove('rb');
 });
 document.addEventListener('change', e => {
-  if (e.target.dataset && e.target.dataset.ui) { S.look = e.target.dataset.ui; applyUi(); save(); keep(() => {}); toast(`${lookOf()[1]} 스타일로 바꿨어요.`); return; }
+  if (e.target.dataset && e.target.dataset.ui) { S.look = e.target.dataset.ui; applyUi(); save(); keep(() => {}); toast(`${lookOf()[1]} 디자인으로 바꿨어요.`); return; }
+  if (e.target.dataset && e.target.dataset.font) { S.font = e.target.dataset.font; applyUi(); save(); keep(() => {}); toast(`글꼴을 바꿨어요: ${fontOf()[1]}`); return; }
   const id = e.target.id;
   if (id === 'n-on') { notiSave(e.target.checked); return; }
   if (/^n-(time|every|count|skip)$/.test(id) || e.target.classList.contains('n-day')) { notiSave(); return; }
@@ -1262,7 +1278,7 @@ load(); syncAll();
 function seen() { if (S.seen && S.seen < today && P.diff(S.seen, today) >= 3) S.back = { date: today, gap: P.diff(S.seen, today) }; if (S.seen !== today) { S.seen = today; save(); } }
 seen(); render(); Noti.init(); FB.init();
 if (!S.books.length && !S.records.length && BK.on()) BK.pull().then(r => {
-  if (r && Array.isArray(r.books) && !S.books.length && !S.records.length) { S = { books: r.books, records: r.records || [], off: r.off || [], events: r.events || [] }; syncAll(); render(); toast('백업에서 기록을 되살렸어요.'); }
+  if (r && Array.isArray(r.books) && !S.books.length && !S.records.length) { S = { books: r.books, records: r.records || [], off: r.off || [], events: r.events || [], look: S.look, font: S.font }; syncAll(); render(); toast('백업에서 기록을 되살렸어요.'); }
 }).catch(() => {});
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
 // 켜 둔 채 자정이 지나면 다음 날로
