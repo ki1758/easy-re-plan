@@ -43,7 +43,7 @@ try {
   ok('상태 표시줄·아래 막대에 가리지 않음', ins.logo >= ins.top && ins.navBtn <= ins.H - ins.bottom + 1, JSON.stringify(ins));
   for (const v of ['plan', 'prog', 'rec', 'set', 'today']) { await click('#t-' + v); await wait(300); ok(`${v} 화면 폭`, await wide() === 0, String(await wide())); }
   for (const v of ['plan', 'prog', 'rec', 'set']) { await click('#t-' + v); await back(); ok(`뒤로 가기: ${v} → 오늘`, await at('today') && front()); }
-  await click('#t-prog'); await click('#main button.nm'); await wait(300); ok('목표 상세 폭', await wide() === 0); await back(); ok('뒤로 가기: 목표 상세 → 진도', await at('prog') && front());
+  await click('#t-prog'); await ev(`[...document.querySelectorAll('#main button')].find(e=>e.textContent.trim()==='모두 펼치기')?.click()`); await click('#main button.nm'); await wait(300); ok('목표 상세 폭', await wide() === 0); await back(); ok('뒤로 가기: 목표 상세 → 진도', await at('prog') && front());
   await click('#t-plan'); await click('#add'); await back(); ok('뒤로 가기: 새 목표 → 계획', await at('plan') && front());
   await click('#t-today'); await back(); await wait(800); ok('뒤로 가기: 오늘 → 홈', !front());
   await start(); ok('다시 열면 기록 그대로', await ev(`JSON.parse(localStorage['${KEY}']).books.length===1`));
