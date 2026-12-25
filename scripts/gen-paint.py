@@ -61,6 +61,6 @@ sd = sd + wob
 mask = np.clip(0.5 - sd / 1.6, 0, 1)
 save(Image.fromarray(np.dstack([np.zeros((N, N, 3)), mask * 255]).round().astype('uint8'), 'RGBA'), 'edge.webp', 80)
 
-# 가장자리 안쪽 2~5px: 바깥은 어둡고 바로 안은 밝게(물감이 모여 솟은 느낌)
+# 가장자리에서 약 2px 안은 어둡고 약 6px 안은 밝게(물감이 모여 솟은 느낌)
 rim = np.exp(-((sd + 6.5) / 2.2) ** 2) * 0.75 - np.exp(-((sd + 1.8) / 2.0) ** 2) * (0.75 + 0.25 * np.tanh(noise(N, N, 14, 14)))
 save(rgba(rim * np.clip(mask * 1.2, 0, 1), (86, 78, 104), 0.7, 0.17), 'rim.webp', 80)
