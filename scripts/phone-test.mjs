@@ -64,6 +64,8 @@ async function run() {
   await start(); ok('다시 열면 기록 그대로', await ev(`JSON.parse(localStorage['${KEY}']).books.length===1`));
   adb('shell settings put system font_scale 1.3'); await wait(1500); adb(`shell am force-stop ${PKG}`); await start();
   for (const v of ['plan', 'prog', 'today']) { await click('#t-' + v); await wait(300); ok(`글자 크게(1.3배) ${v} 폭`, await wide() === 0, String(await wide())); }
+  const gap = await ev(`(()=>{const g=document.querySelector('.ring').getBoundingClientRect();return [...document.querySelectorAll('.day-hd h1,.clock')].filter(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect();return t.right>g.left&&t.left<g.right&&t.bottom>g.top&&t.top<g.bottom}).length})()`);
+  ok('글자 크게: 날짜·시간과 오늘 완료 안 겹침', gap === 0, String(gap));
   ok('화면 오류 없음', !jsErr.length, jsErr.join(' / ').slice(0, 400));
 }
 try {
