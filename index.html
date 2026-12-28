@@ -45,7 +45,7 @@ nav svg{display:none}
 .day-hd h1{margin:0;font-size:26px;letter-spacing:-.5px;line-height:1.2}
 .day-hd .clock{color:var(--sub);font-size:14px;margin-top:2px}
 .ring{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;box-shadow:var(--sh)}
-.ring b{font-size:20px}.ring span{color:var(--sub);font-size:13px}
+.ring>div{white-space:nowrap}.ring b{font-size:20px;margin-right:3px}.ring span{color:var(--sub);font-size:13px}
 .ring svg{width:40px;height:40px;transform:rotate(-90deg)}
 h2{font-size:18px;margin:28px 0 10px;letter-spacing:-.3px}
 h2 small{font-weight:400;color:var(--sub);font-size:13px;margin-left:6px}
@@ -307,12 +307,14 @@ tr.more td{text-align:center;padding:10px 6px}tr.more .link{font-size:14px}
   #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
   .gear{margin-left:auto}
   .wts select{width:44px;padding:0 2px}
-  .day-hd{flex-wrap:nowrap;align-items:center;gap:10px;margin:18px 0 12px}
-  .day-hd h1{font-size:clamp(17px,5.2vw,22px);letter-spacing:-.6px;word-break:keep-all}
-  .day-hd .clock{font-size:13px}
-  .ring{flex:none;gap:8px;padding:8px 10px}
-  .ring svg{width:30px;height:30px}
-  .ring b{font-size:16px}.ring span{font-size:11.5px}
+  /* 날짜 한 줄, 그 아래 줄에 시간(왼쪽)과 오늘 완료(오른쪽). 같은 줄에 두면 폰 글자를 키웠을 때 겹침 */
+  .day-hd{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;margin:18px 0 12px}
+  .day-hd>div:first-child{display:contents}
+  .day-hd h1{grid-column:1/-1;font-size:clamp(17px,5.8vw,24px);letter-spacing:-.6px;word-break:keep-all}
+  .day-hd .clock{font-size:15px;margin:0}
+  .ring{flex:none;gap:8px;padding:6px 12px}
+  .ring svg{width:26px;height:26px}
+  .ring b{font-size:17px}.ring span{font-size:13px}
   .mini{width:36px;height:36px}.mini svg{width:17px;height:17px}
   button.link{padding:8px 4px;margin:-8px 0}
   .adj{padding:4px 8px}.adj td,.adj th{padding:8px 3px;font-size:13px}.adj td .small{display:block;font-size:11.5px}
@@ -346,7 +348,7 @@ select.evlink{width:auto;max-width:100%;font-size:13.5px;padding:6px 10px;min-he
 .foldh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
 .fbtn{border:0;background:none;padding:4px 0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:40px}
 .fbtn i{font-style:normal;font-size:.8em;color:var(--sub);width:1em}
-.hint1{margin:-4px 0 2px}
+.wksub,.hint1{font-size:clamp(11px,3.5vw,14px);letter-spacing:-.2px;word-spacing:-.14em}.wksub{margin:0 0 6px}.hint1{margin:0 0 2px}
 .hint2{margin:0 0 10px;font-size:14px;color:#e03131}.hint2 b{font-weight:800}
 table.sched td:last-child,table.sched th:last-child{text-align:right;width:1%}
 table.sched td:first-child{width:1%}
@@ -436,7 +438,7 @@ body{font-family:var(--font)}
 /* v27: 계획 화면 맨 위 새 목표 버튼, 머리말 문구 */
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .addtop{display:flex;justify-content:center;margin:22px 0 14px}
-.addtop .btn{width:min(100%,320px);min-height:64px;font-size:23px;font-weight:700;border-radius:14px}
+.addtop .btn{width:min(100%,320px);min-height:88px;font-size:25px;font-weight:700;border-radius:14px}
 .logo{min-width:0}.logo #appname,.subt{white-space:nowrap;flex:none}
 @media(max-width:600px){.hd{gap:8px}.logo{gap:7px}.subt{padding-left:7px;margin-left:0;font-size:clamp(8.5px,3.2vw,13px);letter-spacing:-.4px}}
 /* 아주 좁은 폰: 문구를 이름 아래 한 줄로 */
@@ -455,7 +457,6 @@ button.t.evgo{padding-top:9px;padding-bottom:9px;margin-top:-9px;margin-bottom:-
 .days span{height:42px}.wts select{min-height:42px}
 .sw::after{content:"";position:absolute;inset:-7px}.nset label.ncb{min-height:40px}
 .colors{gap:8px}.colors span,.colors .cpick input[type=color]{width:38px;height:38px}select.evlink{min-height:42px}
-.day-hd h1{font-size:clamp(15px,4.9vw,22px);white-space:nowrap}
 .wrap{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
 }
 /* 가로로 눕혔을 때: 위아래 메뉴를 낮춰 볼 자리를 넓힘 */
@@ -479,7 +480,7 @@ border-image:url(paint/rim.webp) 60 / 22px stretch;-webkit-mask-box-image:url(pa
 [data-ui=paint] section[data-k=h]{--sx:20%;--sy:-190px}[data-ui=paint] section[data-k=p]{--sx:70%;--sy:-350px}[data-ui=paint] .card:nth-child(3n){--sx:88%;--sy:-90px}[data-ui=paint] .card:nth-child(3n+1){--sx:5%;--sy:-270px}[data-ui=paint] .btn{--sx:30%;--sy:-60px}
 /* 묶음 제목과 큰 버튼은 오른쪽에 칼자국이 있는 띠 무늬. 글씨가 놓이는 왼쪽은 잔잔함 */
 [data-ui=paint] :is(.tsec>.foldh,.addtop .btn)::before{background:url(paint/bar.webp) 100% var(--by,0)/432px 198px,var(--pt);background-blend-mode:hard-light,normal}
-[data-ui=paint] .addtop .btn::before{background-position:calc(50% + 60px) 0,0 0}
+[data-ui=paint] .addtop .btn::before{background-position:calc(50% + 70px) 0,0 0;background-size:616px 283px,auto}
 [data-ui=paint] :is([data-k=h],[data-k=f],[data-k=c])>.foldh{--by:-66px}[data-ui=paint] :is([data-k=p],[data-k=b],[data-k=g])>.foldh{--by:-132px}
 [data-ui=paint] .card{--pt:color-mix(in srgb,var(--cream) 62%,var(--card))}
 [data-ui=paint] :is(.task,.goal){--pt:color-mix(in oklab,var(--cc,var(--c0)) var(--mx,14%),var(--card));--stripe:linear-gradient(90deg,color-mix(in oklab,var(--cc,var(--c0)) 45%,var(--card)) 9px,transparent 10px);border-left-width:4px}
@@ -506,7 +507,13 @@ border-image:url(paint/rim.webp) 60 / 22px stretch;-webkit-mask-box-image:url(pa
 [data-ui=paint] .tsec>.foldh .fbtn::after{content:"";position:absolute;inset:0}
 [data-ui=paint] .tsec>.plainh{font-size:19px}
 [data-ui=paint] [data-k=e]>.foldh{--pt:var(--peach)}[data-ui=paint] [data-k=h]>.foldh{--pt:var(--pink)}[data-ui=paint] [data-k=p]>.foldh{--pt:var(--sky)}
-[data-ui=paint] [data-k=u]>.foldh{--pt:var(--cream)}[data-ui=paint] [data-k=f]>.foldh{--pt:var(--lav)}[data-ui=paint] [data-k=n]>.foldh{--pt:var(--peach)}[data-ui=paint] [data-k=c]>.foldh{--pt:var(--pink)}[data-ui=paint] [data-k=b]>.foldh{--pt:var(--mint)}[data-ui=paint] [data-k=g]>.foldh{--pt:var(--sky)}
+[data-ui=paint] [data-k=w]>.foldh{--pt:var(--mint)}[data-ui=paint] [data-k=u]>.foldh{--pt:var(--cream)}[data-ui=paint] [data-k=f]>.foldh{--pt:var(--lav)}[data-ui=paint] [data-k=n]>.foldh{--pt:var(--peach)}[data-ui=paint] [data-k=c]>.foldh{--pt:var(--pink)}[data-ui=paint] [data-k=b]>.foldh{--pt:var(--mint)}[data-ui=paint] [data-k=g]>.foldh{--pt:var(--sky)}
+/* 목록 묶음 제목은 글자 길이만큼만 짧게(설정 화면은 줄 전체를 누르는 메뉴라 그대로). 설명은 띠 밖 오른쪽 */
+:is([data-ui=paint],[data-ui=craft],[data-ui=chalk]) .tsec:not(.setsec)>.foldh{width:fit-content;max-width:100%}
+/* 짧은 띠에서는 칼자국이 글씨 뒤가 아니라 오른쪽 끝에 오게 무늬를 당김 */
+[data-ui=paint] .tsec:not(.setsec)>.foldh::before{background-position:calc(100% + var(--bx,190px)) var(--by,0),0 0}
+[data-ui=paint] [data-k=h]>.foldh{--bx:196px}[data-ui=paint] [data-k=p]>.foldh{--bx:205px}[data-ui=paint] [data-k=w]>.foldh{--bx:165px}
+:is([data-ui=paint],[data-ui=craft],[data-ui=chalk]) .tsec>.foldh small.out{position:absolute;left:calc(100% + 12px);white-space:nowrap}
 /* 체크·요일 동그라미: 손으로 그린 듯 살짝 찌그러뜨림 */
 [data-ui=paint] :is(.chk,.mini,.hdays i,.pips i,.days span,.steps i){border-radius:52% 48% 47% 53%/48% 53% 47% 52%}
 [data-ui=paint] :is(.chk,.mini):not(.on){border-color:color-mix(in srgb,var(--faint) 55%,var(--card))}
@@ -576,7 +583,7 @@ border-image:url(paint/rim.webp) 60 / 22px stretch;-webkit-mask-box-image:url(pa
 -webkit-mask:conic-gradient(from 45deg at left,#0000,#000 1deg 89deg,#0000 90deg) 0/100% 8px,conic-gradient(from 225deg at right,#0000,#000 1deg 89deg,#0000 90deg) 0/100% 8px;-webkit-mask-composite:source-in;mask-composite:intersect}
 [data-ui=chalk] .tsec>.foldh{padding:4px 4px;color:var(--tp,var(--t4))}[data-ui=chalk] .tsec>.foldh .car,[data-ui=chalk] .tsec>.foldh .fbtn i{color:inherit}
 [data-ui=chalk] .tsec>.foldh::before{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;z-index:-1;border:solid var(--tp,var(--t4));border-width:3px 0 0;border-radius:60% 40% 0 0/7px 4px 0 0;opacity:.8}
-[data-k=e]>.foldh,[data-k=n]>.foldh{--tp:var(--t1)}[data-k=h]>.foldh,[data-k=c]>.foldh{--tp:var(--t2)}[data-k=p]>.foldh,[data-k=g]>.foldh{--tp:var(--t3)}[data-k=b]>.foldh{--tp:var(--t5)}[data-k=f]>.foldh{--tp:var(--t6)}
+[data-k=e]>.foldh,[data-k=n]>.foldh{--tp:var(--t1)}[data-k=h]>.foldh,[data-k=c]>.foldh{--tp:var(--t2)}[data-k=p]>.foldh,[data-k=g]>.foldh{--tp:var(--t3)}[data-k=b]>.foldh,[data-k=w]>.foldh{--tp:var(--t5)}[data-k=f]>.foldh{--tp:var(--t6)}
 /* 설정: 디자인·글꼴 고르기 */
 .lkp{display:flex;flex-direction:column;justify-content:center;gap:5px;height:58px;margin:0 0 8px;padding:0 10px;border-radius:8px;border:1px solid rgba(128,128,128,.35)}
 .lkp u{display:block;height:9px;border-radius:4px}.lkp u:nth-child(2){width:82%}.lkp u:nth-child(3){width:60%}
@@ -611,9 +618,9 @@ border-image:url(paint/rim.webp) 60 / 22px stretch;-webkit-mask-box-image:url(pa
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=31"></script>
-<script src="backup.js?v=31"></script>
-<script src="hol.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="plan.js?v=32"></script>
+<script src="backup.js?v=32"></script>
+<script src="hol.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

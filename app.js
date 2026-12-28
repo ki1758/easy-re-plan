@@ -283,7 +283,7 @@ function vToday() {
   const done = list.filter(isDone).length + tev.filter(e => e.done).length, tot = list.length + tev.length;
   const d = P.parse(today);
   const pct = tot ? done / tot : 0, C = 2 * Math.PI * 16;
-  const ring = tot ? `<div class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--soft)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--ok)" stroke-width="5" stroke-linecap="${pct ? 'round' : 'butt'}" stroke-dasharray="${C * pct} ${C}"/></svg><div><b>${done} / ${tot}</b><br><span>오늘 완료</span></div></div>` : '';
+  const ring = tot ? `<div class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--soft)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--ok)" stroke-width="5" stroke-linecap="${pct ? 'round' : 'butt'}" stroke-dasharray="${C * pct} ${C}"/></svg><div><b>${done} / ${tot}</b> <span>오늘 완료</span></div></div>` : '';
   const row = b => {
     if (isH(b)) { const on = isDone(b);
       return `<div class="card task${on ? ' done' : ''}" style="${cc(b)}">
@@ -299,11 +299,11 @@ function vToday() {
   const evN = EVR(today, P.add(today, 7)).filter(e => evOn(e, today) || (e.date > today && P.diff(today, e.date) <= 7)).length;
   // 2개까지는 늘 펼침, 3개부터 접을 수 있고 처음엔 접힘. 오늘 일정이 있는 개별 일정 묶음은 접지 않음(오늘 할 일이 가려지지 않게)
   const evShow = EVR(today, today).some(e => evOn(e, today)) ? Math.min(evN, 2) : evN;
-  const sec = (k, title, n, sub, body) => !n ? '' : n < 3 ? `<section class="tsec" data-k="${k.slice(-1)}"><h3 class="foldh plainh">${title}${sub ? ` <small>${sub}</small>` : ''}</h3>${body}</section>`
-    : `<section class="tsec" data-k="${k.slice(-1)}">${foldH(k, title, sub, 0, 'h3')}${isOpen(k) ? body : ''}</section>`;
+  const sec = (k, title, n, sub, body, cls) => !n ? '' : n < 3 ? `<section class="tsec" data-k="${k.slice(-1)}"><h3 class="foldh plainh">${title}${sub ? ` <small${cls ? ` class="${cls}"` : ''}>${sub}</small>` : ''}</h3>${body}</section>`
+    : `<section class="tsec" data-k="${k.slice(-1)}">${foldH(k, title, sub, 0, 'h3', cls)}${isOpen(k) ? body : ''}</section>`;
   const fk = [['t:e', evShow], ['t:h', hl.length], ['t:p', pl.length]].filter(x => x[1] >= 3).map(([k]) => [k]);
   const rows = list.length || ev ? (fk.length ? foldAll('today', fk) : '')
-    + sec('t:e', '개별 일정', evShow, '오늘·다가오는 일정', ev)
+    + sec('t:e', '개별 일정', evShow, '오늘·다가오는 일정', ev, 'out')
     + sec('t:h', '습관형', hl.length, `${hl.filter(isDone).length}/${hl.length}`, hl.map(row).join(''))
     + sec('t:p', '분량형', pl.length, `${pl.filter(isDone).length}/${pl.length}`, pl.map(row).join('')) : '';
   let note = '';
@@ -327,7 +327,7 @@ function vToday() {
 // 기본 접힘인 칸은 S.fold[k]=true면 펼침, 기본 펼침인 칸(defOpen)은 S.fold[k]=true면 접힘
 const CAR = open => `<svg class="cari" viewBox="0 0 10 10" aria-hidden="true"><path d="${open ? 'M0 2h10L5 9z' : 'M2 0v10l7-5z'}" fill="currentColor"/></svg>`;
 const isOpen = (k, defOpen) => defOpen ? !(S.fold || {})[k] : !!(S.fold || {})[k];
-const foldH = (k, title, sub, defOpen, tag = 'h2') => `<${tag} class="foldh"><button class="fbtn" data-fold="${k}" aria-expanded="${isOpen(k, defOpen)}"><i aria-hidden="true">${CAR(isOpen(k, defOpen))}</i>${title}</button>${sub ? ` <small>${sub}</small>` : ''}</${tag}>`;
+const foldH = (k, title, sub, defOpen, tag = 'h2', cls = '') => `<${tag} class="foldh"><button class="fbtn" data-fold="${k}" aria-expanded="${isOpen(k, defOpen)}"><i aria-hidden="true">${CAR(isOpen(k, defOpen))}</i>${title}</button>${sub ? ` <small${cls ? ` class="${cls}"` : ''}>${sub}</small>` : ''}</${tag}>`;
 // 화면별 모두 펼치기/접기: keys=[[키, 기본 펼침?], ...]
 const foldAll = (set, keys) => { keys = keys || FOLDSETS[set]; const allOpen = keys.every(([k, o]) => isOpen(k, o)); return `<p class="foldall"><button class="link" data-foldset="${set}|${allOpen ? 0 : 1}">${allOpen ? '모두 접기' : '모두 펼치기'}</button></p>`; };
 const FOLDSETS = { today: [['t:e'], ['t:h'], ['t:p']], set: [['s:u'], ['s:f'], ['s:n'], ['s:c'], ['s:b'], ['s:g']], plan: [['p:p'], ['p:h'], ['p:e']], prog: [['g:p', 1], ['g:h', 1]] };
@@ -356,7 +356,8 @@ function vWeek() {
     return `<div class="hw" style="${cc(b)}"><span class="t"><span class="dot"></span>${nameBtn(b)}<small>${esc(b.goal || hMode(b))}</small></span><span class="hr">${mid}${dueT || onT ? `<button class="mini${onT ? ' on' : ''}" data-hb="${esc(b.id)}" aria-label="${esc(b.name)} 오늘 ${onT ? '했음 취소' : '했어요'}">${CHECK}</button>` : '<span class="mini ph"></span>'}</span></div>`;
   }).join('')}</div>` : '';
   const sub = `${mdw(days[0])} ~ ${mdw(days[6])} · 일정 ${total}개${hb.length ? ` · 습관 ${hb.length}개` : ''}`;
-  if (!isOpen('o:week')) return foldH('o:week', '이번 주 일정', sub) + schedHint();
+  const head = `<div class="tsec" data-k="w">${foldH('o:week', '이번 주 일정', '')}</div><p class="small wksub">${sub}</p>` + schedHint();
+  if (!isOpen('o:week')) return head;
   const wev = EVR(today, days[6]).filter(e => evEnd(e) >= today && e.date <= days[6]).sort((x, y) => x.date.localeCompare(y.date) || (x.time || '99').localeCompare(y.time || '99'));
   const evCard = wev.length ? `<div class="card hweek wev"><h3><b>개별 일정</b><span class="small">이번 주 ${wev.length}개</span></h3>${wev.map(e => evLine(e, { goal: 1 })).join('')}</div>` : '';
   const rows = days.map(d => {
@@ -374,7 +375,7 @@ function vWeek() {
     else if (!out.length) out.push(`<tr class="${isT ? 'today' : ''} empty"><td></td><td>${dl}</td><td class="none">일정 없음</td><td>${offBtn(d)}</td></tr>`);
     return out.join('');
   }).join('');
-  return foldH('o:week', '이번 주 일정', sub) + schedHint() + evCard + habitCard
+  return head + evCard + habitCard
     + `<h3 class="wsub">분량형</h3><div class="card scroll"><table class="sched"><thead><tr><th>완료</th><th>날짜</th><th>할 일</th><th>쉬는 날</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
