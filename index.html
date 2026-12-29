@@ -465,23 +465,27 @@ button.t.evgo{padding-top:9px;padding-bottom:9px;margin-top:-9px;margin-bottom:-
 /* v27, v30: 붓터치 스타일. 흰 바탕에 아크릴 물감을 물감 칼로 두껍게 바른 칸, 앱 로고는 그대로(사용자 지정). 무늬는 scripts/gen-paint.py */
 :root[data-ui=paint]{--bg:#fff;--card:#fff;--ink:#1f222a;--sub:#434854;--faint:#686d78;--line:#dfe1e8;--soft:#f0f1f5;
 --acc:#385b8a;--acc-soft:#e6eff8;--ok:#3d7a54;--ok-soft:#e3f1e6;--warn:#ab3535;--warn-soft:#fdeaea;--today:#fff6d8;--sat:#2c5f98;--hol:#a83660;
---peach:#ffe2d8;--pink:#fbe0f0;--sky:#d6ebfb;--cream:#fff7d2;--mint:#dcf5e4;--lav:#e8e3fd;--blue:#c5dff8;--rose:#fbd0d0;--onb:#1f222a;--pt:var(--card)}
+--peach:#f9ddd3;--pink:#f0dbe7;--sky:#d3e4ef;--cream:#fdf3dc;--mint:#d9eade;--lav:#e2dff0;--blue:#9bb7cd;--rose:#f0c8ca;--onb:#1f222a;--pt:var(--card);--slab:url(paint/slab.webp)}
 @media (prefers-color-scheme:dark){:root[data-ui=paint]{--bg:#17181c;--card:#22242a;--ink:#f6f7f8;--sub:#dcdfe4;--faint:#bcc0c8;--line:#353841;--soft:#2a2d34;
 --acc:#add0f2;--acc-soft:#26313e;--ok:#8fd3a9;--ok-soft:#22352a;--warn:#fbb4b4;--warn-soft:#3d2628;--today:#38321f;--sat:#a9cdf5;--hol:#fbb5cb;
---peach:#7d5248;--pink:#6f4d69;--sky:#3e5f79;--cream:#6b5650;--mint:#456a52;--lav:#575082;--blue:#47709b;--rose:#94494c;--onb:#fff;--mx:21%}}
+--peach:#7d5248;--pink:#6f4d69;--sky:#3e5f79;--cream:#6b5650;--mint:#456a52;--lav:#575082;--blue:#47709b;--rose:#94494c;--onb:#fff;--mx:21%;--slab:url(paint/slab-d.webp)}}
 /* 물감 칸: 색은 --pt, 붓결·가장자리는 그림. 뒤에 깔아서 글씨와 초점 테두리는 잘리지 않음 */
 :where([data-ui=paint]) :where(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){position:relative}
 :where([data-ui=paint]) :where(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){--stripe:linear-gradient(transparent,transparent)}
 [data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh){isolation:isolate;background:none;border-color:transparent;box-shadow:none}
-[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh)::before{content:"";position:absolute;inset:-3px;z-index:-1;border:0 solid transparent;border-radius:12px;background:url(paint/slab.webp) var(--sx,50%) var(--sy,0)/432px 528px,var(--stripe),var(--pt);background-blend-mode:hard-light,normal,normal;
-border-image:url(paint/rim.webp) 60 / 22px stretch;-webkit-mask-box-image:url(paint/edge.webp) 60 / 22px stretch;-webkit-mask-box-image-slice:60 fill}
+[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh)::before{content:"";position:absolute;inset:-3px;z-index:-1;border:0 solid transparent;border-radius:12px;background:var(--slab) var(--sx,50%) var(--sy,0)/432px 528px,var(--stripe),var(--pt);background-blend-mode:hard-light,normal,normal;
+border-image:url(paint/rim.webp) 50 / 20px stretch;-webkit-mask-box-image:url(paint/mrim.webp) 50 / 20px stretch;-webkit-mask-box-image-slice:50 fill}
 @media (prefers-color-scheme:dark){[data-ui=paint] :is(.card,.note,.btn,.alert,.preview,details.more,.ring,.tsec>.foldh)::before{border-image-source:url(paint/rim-d.webp)}}
 /* 칸마다 무늬의 다른 곳을 보여줘서 같은 자국이 되풀이되지 않게 */
 [data-ui=paint] section[data-k=h]{--sx:20%;--sy:-190px}[data-ui=paint] section[data-k=p]{--sx:70%;--sy:-350px}[data-ui=paint] .card:nth-child(3n){--sx:88%;--sy:-90px}[data-ui=paint] .card:nth-child(3n+1){--sx:5%;--sy:-270px}[data-ui=paint] .btn{--sx:30%;--sy:-60px}
-/* 묶음 제목과 큰 버튼은 오른쪽에 칼자국이 있는 띠 무늬. 글씨가 놓이는 왼쪽은 잔잔함 */
-[data-ui=paint] :is(.tsec>.foldh,.addtop .btn)::before{background:url(paint/bar.webp) 100% var(--by,0)/432px 198px,var(--pt);background-blend-mode:hard-light,normal}
-[data-ui=paint] .addtop .btn::before{background-position:calc(50% + 70px) 0,0 0;background-size:616px 283px,auto}
-[data-ui=paint] :is([data-k=h],[data-k=f],[data-k=c])>.foldh{--by:-66px}[data-ui=paint] :is([data-k=p],[data-k=b],[data-k=g])>.foldh{--by:-132px}
+/* 묶음 제목과 큰 버튼은 시안의 물감 띠를 통째로 얹음(s 짧은 띠, l 긴 띠) */
+[data-ui=paint] :is(.tsec>.foldh,.addtop .btn)::before{background:var(--pt);border-image:var(--b1) 46 fill / 19px stretch;-webkit-mask-box-image:var(--m1) 46 / 19px stretch;-webkit-mask-box-image-slice:46 fill}
+[data-ui=paint] .tsec>.foldh{--b1:url(paint/s1.webp);--m1:url(paint/ms1.webp)}
+[data-ui=paint] [data-k=h]>.foldh{--b1:url(paint/s2.webp);--m1:url(paint/ms2.webp)}[data-ui=paint] :is([data-k=p],[data-k=w])>.foldh{--b1:url(paint/s3.webp);--m1:url(paint/ms3.webp)}
+[data-ui=paint] .setsec>.foldh{--b1:url(paint/l1.webp);--m1:url(paint/ml1.webp)}[data-ui=paint] :is([data-k=f],[data-k=c]).setsec>.foldh{--b1:url(paint/l2.webp);--m1:url(paint/ml2.webp)}
+[data-ui=paint] :is(.addtop .btn,:is([data-k=b],[data-k=g]).setsec>.foldh){--b1:url(paint/l3.webp);--m1:url(paint/ml3.webp)}
+@media (prefers-color-scheme:dark){[data-ui=paint] .tsec>.foldh{--b1:url(paint/s1-d.webp)}[data-ui=paint] [data-k=h]>.foldh{--b1:url(paint/s2-d.webp)}[data-ui=paint] :is([data-k=p],[data-k=w])>.foldh{--b1:url(paint/s3-d.webp)}
+[data-ui=paint] .setsec>.foldh{--b1:url(paint/l1-d.webp)}[data-ui=paint] :is([data-k=f],[data-k=c]).setsec>.foldh{--b1:url(paint/l2-d.webp)}[data-ui=paint] :is(.addtop .btn,:is([data-k=b],[data-k=g]).setsec>.foldh){--b1:url(paint/l3-d.webp)}}
 [data-ui=paint] .card{--pt:color-mix(in srgb,var(--cream) 62%,var(--card))}
 [data-ui=paint] :is(.task,.goal){--pt:color-mix(in oklab,var(--cc,var(--c0)) var(--mx,14%),var(--card));--stripe:linear-gradient(90deg,color-mix(in oklab,var(--cc,var(--c0)) 45%,var(--card)) 9px,transparent 10px);border-left-width:4px}
 [data-ui=paint] .hweek{--pt:var(--cream)}[data-ui=paint] :is(.hweek.wev,.evtoday){--pt:color-mix(in srgb,var(--peach) 62%,var(--card))}
@@ -510,20 +514,17 @@ border-image:url(paint/rim.webp) 60 / 22px stretch;-webkit-mask-box-image:url(pa
 [data-ui=paint] [data-k=w]>.foldh{--pt:var(--mint)}[data-ui=paint] [data-k=u]>.foldh{--pt:var(--cream)}[data-ui=paint] [data-k=f]>.foldh{--pt:var(--lav)}[data-ui=paint] [data-k=n]>.foldh{--pt:var(--peach)}[data-ui=paint] [data-k=c]>.foldh{--pt:var(--pink)}[data-ui=paint] [data-k=b]>.foldh{--pt:var(--mint)}[data-ui=paint] [data-k=g]>.foldh{--pt:var(--sky)}
 /* 목록 묶음 제목은 글자 길이만큼만 짧게(설정 화면은 줄 전체를 누르는 메뉴라 그대로). 설명은 띠 밖 오른쪽 */
 :is([data-ui=paint],[data-ui=craft],[data-ui=chalk]) .tsec:not(.setsec)>.foldh{width:fit-content;max-width:100%}
-/* 짧은 띠에서는 칼자국이 글씨 뒤가 아니라 오른쪽 끝에 오게 무늬를 당김 */
-[data-ui=paint] .tsec:not(.setsec)>.foldh::before{background-position:calc(100% + var(--bx,190px)) var(--by,0),0 0}
-[data-ui=paint] [data-k=h]>.foldh{--bx:196px}[data-ui=paint] [data-k=p]>.foldh{--bx:205px}[data-ui=paint] [data-k=w]>.foldh{--bx:165px}
 :is([data-ui=paint],[data-ui=craft],[data-ui=chalk]) .tsec>.foldh small.out{position:absolute;left:calc(100% + 12px);white-space:nowrap}
 /* 체크·요일 동그라미: 손으로 그린 듯 살짝 찌그러뜨림 */
 [data-ui=paint] :is(.chk,.mini,.hdays i,.pips i,.days span,.steps i){border-radius:52% 48% 47% 53%/48% 53% 47% 52%}
 [data-ui=paint] :is(.chk,.mini):not(.on){border-color:color-mix(in srgb,var(--faint) 55%,var(--card))}
-[data-ui=paint] :is(.chk,.mini).on{background:url(paint/slab.webp) 30% 12%/330px,var(--ok);background-blend-mode:hard-light}
+[data-ui=paint] :is(.chk,.mini).on{background:var(--slab) 30% 12%/330px,var(--ok);background-blend-mode:hard-light}
 [data-ui=paint] .hdays i.due{background:color-mix(in srgb,var(--cc,var(--acc)) 12%,var(--card));border-color:color-mix(in srgb,var(--cc,var(--acc)) 55%,var(--card))}
-[data-ui=paint] .hdays i.on{background:url(paint/slab.webp) 30% 12%/260px,color-mix(in srgb,var(--cc,var(--acc)) 88%,var(--card));background-blend-mode:hard-light}
+[data-ui=paint] .hdays i.on{background:var(--slab) 30% 12%/260px,color-mix(in srgb,var(--cc,var(--acc)) 88%,var(--card));background-blend-mode:hard-light}
 [data-ui=paint] .bar{height:12px;background:color-mix(in srgb,var(--card) 80%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc,var(--acc)) 30%,transparent)}
-[data-ui=paint] .bar i{background:url(paint/bar.webp) 0 0/300px,color-mix(in srgb,var(--cc,var(--acc)) 85%,var(--card));background-blend-mode:hard-light}
+[data-ui=paint] .bar i{background:var(--slab) 0 0/300px,color-mix(in srgb,var(--cc,var(--acc)) 85%,var(--card));background-blend-mode:hard-light}
 [data-ui=paint] .cday{border-radius:9px 12px 8px 13px/12px 8px 13px 9px}[data-ui=paint] .cday:not(.has,.ok,.offd){background:color-mix(in srgb,var(--card) 55%,transparent)}
-[data-ui=paint] .days input:checked+span{background:url(paint/slab.webp) 30% 12%/330px,var(--blue);background-blend-mode:hard-light;border-color:transparent;color:var(--onb)}
+[data-ui=paint] .days input:checked+span{background:var(--slab) 30% 12%/330px,var(--blue);background-blend-mode:hard-light;border-color:transparent;color:var(--onb)}
 [data-ui=paint] :is(input,select,.seg span,.check){border-radius:11px 14px 10px 15px/14px 10px 15px 11px}
 [data-ui=paint] .amt .skip:first-child{margin-left:0;padding-left:0}
 [data-ui=paint] .card.scroll::before{inset:0}
@@ -618,9 +619,9 @@ border-image:url(paint/rim.webp) 60 / 22px stretch;-webkit-mask-box-image:url(pa
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
-<script src="plan.js?v=32"></script>
-<script src="backup.js?v=32"></script>
-<script src="hol.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<script src="plan.js?v=33"></script>
+<script src="backup.js?v=33"></script>
+<script src="hol.js?v=33"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
